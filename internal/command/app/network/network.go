@@ -1,5 +1,6 @@
-// Package network implements `app network` — DNS, custom domains and edge
-// observability (analytics, errors, logs, performance, cache purge).
+// Package network implements `app network` — DNS, custom domains, edge
+// observability (analytics, errors, logs, performance, cache purge) and the
+// application's outbound connections.
 package network
 
 import (
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/squarecloudofc/cli/i18n"
 	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/cmdutil"
 	"github.com/squarecloudofc/cli/internal/ui"
@@ -32,6 +34,7 @@ func NewCommand(squareCli cli.SquareCLI) *cobra.Command {
 		newLogsCommand(squareCli),
 		newPerformanceCommand(squareCli),
 		newPurgeCacheCommand(squareCli),
+		newOutboundCommand(squareCli),
 	)
 
 	return cmd
@@ -92,14 +95,26 @@ func newDNSCommand(squareCli cli.SquareCLI) *cobra.Command {
 			}
 
 			w := cmdutil.NewTableWriter(squareCli.Out())
-			defer w.Flush()
-
 			t := squareCli.I18n()
-			fmt.Fprintln(w, strings.Join([]string{t.T("ui.table.type"), t.T("ui.table.name"), t.T("ui.table.value"), t.T("ui.table.status")}, " \t "))
+			fmt.Fprintln(w, strings.Join([]string{t.T("ui.table.type"), t.T("ui.table.name"), t.T("ui.table.value"), t.T("ui.table.status"), t.T("ui.table.note")}, " \t "))
+			pending := 0
 			for _, record := range records {
-				fmt.Fprintf(w, "%s \t %s \t %s \t %s \t\n", record.Type, record.Name, record.Value, record.Status)
+				// The domain is ready once every record that is neither
+				// optional nor the fallback is active.
+				if record.Status != "active" && !record.Optional && !record.Fallback {
+					pending++
+				}
+				fmt.Fprintf(w, "%s \t %s \t %s \t %s \t %s\n", record.Type, record.Name, record.Value, record.Status, dnsNote(t, record))
+			}
+			if err := w.Flush(); err != nil {
+				return err
 			}
 
+			if pending == 0 {
+				fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, t.T("commands.app.network.dns.ready"))
+			} else {
+				fmt.Fprintln(squareCli.Out(), t.T("commands.app.network.dns.pending", map[string]any{"Count": pending}))
+			}
 			return nil
 		},
 	}
@@ -436,6 +451,81 @@ func newPurgeCacheCommand(squareCli cli.SquareCLI) *cobra.Command {
 
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, squareCli.I18n().T("metadata.flags.yes"))
 	return cmd
+}
+
+// dnsNote explains a record: an optional record or the fallback does not
+// hold the domain back, and Observed is what public DNS holds for it now.
+func dnsNote(t i18n.Localizer, record squarecloud.DNSRecord) string {
+	var notes []string
+	if record.Optional {
+		notes = append(notes, t.T("commands.app.network.dns.optional"))
+	}
+	if record.Fallback {
+		notes = append(notes, t.T("commands.app.network.dns.fallback"))
+	}
+	switch record.Observed {
+	case "match", "mismatch", "absent":
+		notes = append(notes, t.T("commands.app.network.dns.observed."+record.Observed))
+	}
+	return strings.Join(notes, "; ")
+}
+
+func newOutboundCommand(squareCli cli.SquareCLI) *cobra.Command {
+	return &cobra.Command{
+		Use:         "outbound [app id]",
+		Short:       squareCli.I18n().T("metadata.commands.app.network.outbound.short"),
+		Annotations: map[string]string{"json": "true"},
+		Args:        cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			appID, err := cmdutil.ResolveAppID(cmd.Context(), squareCli, args)
+			if err != nil {
+				return err
+			}
+
+			outbound, err := squareCli.API().Apps.Network.Outbound(cmd.Context(), appID)
+			if err != nil {
+				return err
+			}
+
+			if cmdutil.WantsJSON(cmd) {
+				return cmdutil.PrintJSON(squareCli.Out(), outbound)
+			}
+
+			t := squareCli.I18n()
+			if len(outbound.Hosts) == 0 {
+				fmt.Fprintln(squareCli.Out(), t.T("commands.app.network.outbound.empty"))
+				return nil
+			}
+
+			w := cmdutil.NewTableWriter(squareCli.Out())
+			fmt.Fprintln(w, strings.Join([]string{t.T("ui.table.hostname"), t.T("ui.table.connections"), t.T("ui.table.platform"), t.T("ui.table.last_seen")}, " \t "))
+			for _, host := range outbound.Hosts {
+				connections := fmt.Sprint(host.Connections)
+				if host.Approx {
+					connections = "~" + connections
+				}
+				platform, lastSeen := "-", "-"
+				if host.Platform != nil {
+					platform = *host.Platform
+				}
+				if host.LastSeen != nil {
+					lastSeen = host.LastSeen.Local().Format(time.TimeOnly)
+				}
+				fmt.Fprintf(w, "%s \t %s \t %s \t %s\n", host.Host, connections, platform, lastSeen)
+			}
+			if err := w.Flush(); err != nil {
+				return err
+			}
+
+			if outbound.Other.Hosts > 0 {
+				fmt.Fprintln(squareCli.Out(), t.T("commands.app.network.outbound.other", map[string]any{
+					"Hosts":       outbound.Other.Hosts,
+					"Connections": outbound.Other.Connections,
+				}))
+			}
+			return nil
+		},
+	}
 }
 
 // ms renders a latency the API may send as null.

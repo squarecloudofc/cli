@@ -38,21 +38,21 @@ func AssetName(goos, goarch string) string {
 	return "squarecloud_" + goos + "_" + goarch + ext
 }
 
-// InstalledWithNPM reports whether exe is the binary @squarecloud/cli keeps
+// installedWithNPM reports whether exe is the binary @squarecloud/cli keeps
 // in node_modules; npm, not upgrade, has to update that one.
-func InstalledWithNPM(exe string) bool {
+func installedWithNPM(exe string) bool {
 	return strings.Contains(strings.ReplaceAll(exe, `\`, "/"), "/node_modules/")
 }
 
 // dpkgList is the file list dpkg keeps for an installed squarecloud package.
 var dpkgList = "/var/lib/dpkg/info/squarecloud.list"
 
-// PackagedBy reports which package installed exe: "deb", "rpm", or "" for
+// packagedBy reports which package installed exe: "deb", "rpm", or "" for
 // any other install. ponytail: the .deb and .rpm put the binary in /usr/bin
 // and no other installer does (install.sh uses ~/.local/bin, older versions
 // /usr/local/bin); dpkg's file list tells the two apart. Ask dpkg -S and
 // rpm -qf if a copy placed there by hand ever needs telling apart.
-func PackagedBy(exe string) string {
+func packagedBy(exe string) string {
 	if filepath.ToSlash(exe) != "/usr/bin/squarecloud" {
 		return ""
 	}
@@ -60,6 +60,20 @@ func PackagedBy(exe string) string {
 		return "deb"
 	}
 	return "rpm"
+}
+
+// InstallMethod says what installed the binary at exe, built as version:
+// "dev" for go run or a go build without a version, "npm", "deb", "rpm", or
+// "" for the install scripts and a copy made by hand, the only binaries the
+// CLI may replace or delete itself.
+func InstallMethod(exe, version string) string {
+	switch {
+	case version == "development" || strings.Contains(strings.ReplaceAll(exe, `\`, "/"), "/go-build"):
+		return "dev"
+	case installedWithNPM(exe):
+		return "npm"
+	}
+	return packagedBy(exe)
 }
 
 // checksumFor returns the SHA-256 of file in a goreleaser checksums.txt

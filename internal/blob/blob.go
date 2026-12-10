@@ -76,25 +76,43 @@ type Link struct {
 	ContentType string  `json:"content_type"`
 }
 
-// Stats is the account's usage, in bytes. Billing is an estimate only.
+// Stats is the part of the account's usage the CLI shows, sizes in bytes.
+// Raw is the whole record: the previous quota, the overage cap, the billing
+// projection and the usage of each day of the month.
 type Stats struct {
 	Usage struct {
 		Objects int64 `json:"objects"`
 		Storage int64 `json:"storage"`
 	} `json:"usage"`
 	Plan struct {
+		// Included is what the plan includes now, a previous larger quota
+		// included while it lasts.
 		Included int64 `json:"included"`
 	} `json:"plan"`
-	Billing struct {
-		ExtraStorage  float64 `json:"extraStorage"`
-		StoragePrice  float64 `json:"storagePrice"`
-		ObjectsPrice  float64 `json:"objectsPrice"`
-		TotalEstimate float64 `json:"totalEstimate"`
-	} `json:"billing"`
-	Month struct {
-		Days           int     `json:"days"`
-		AverageStorage float64 `json:"average_storage"`
-	} `json:"month"`
+	// Overage lets the storage grow past Plan.Included, billed. It is turned
+	// on and off in the dashboard.
+	Overage struct {
+		Enabled bool `json:"enabled"`
+		// Suspended is true while an overage invoice is unpaid: uploads then
+		// stop at Plan.Included.
+		Suspended bool `json:"suspended"`
+		// Limit is how far uploads can take the storage: Plan.Included, plus
+		// the cap while overage is on and not suspended.
+		Limit int64 `json:"limit"`
+	} `json:"overage"`
+	// Downloads is today's use of the daily download limit (download links
+	// and S3 reads; public URLs don't count). LimitBytes is a multiple of the
+	// stored bytes, so 0 while nothing is stored. ResetsAt is the next 00:00
+	// UTC, RFC 3339.
+	Downloads struct {
+		Bytes      int64  `json:"bytes"`
+		Count      int64  `json:"count"`
+		LimitBytes int64  `json:"limit_bytes"`
+		LimitCount int64  `json:"limit_count"`
+		ResetsAt   string `json:"resets_at"`
+	} `json:"downloads"`
+
+	Raw json.RawMessage `json:"-"`
 }
 
 // List returns every object whose ID starts with prefix ("" for all),
@@ -136,7 +154,10 @@ func (c *Client) DownloadURL(ctx context.Context, id string) (*Link, error) {
 // Stats returns the account's usage.
 func (c *Client) Stats(ctx context.Context) (*Stats, error) {
 	var stats Stats
-	return &stats, c.call(ctx, http.MethodGet, "account/stats", nil, nil, &stats)
+	if err := c.call(ctx, http.MethodGet, "account/stats", nil, nil, &stats.Raw); err != nil {
+		return nil, err
+	}
+	return &stats, json.Unmarshal(stats.Raw, &stats)
 }
 
 // compressed are the suffixes the service folds into a compound extension

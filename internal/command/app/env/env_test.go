@@ -163,6 +163,12 @@ func TestSetQuotesValues(t *testing.T) {
 
 func TestParseDotEnv(t *testing.T) {
 	content := "\xef\xbb\xbf" + `FIRST=1
+PEM="-----BEGIN KEY-----
+abc
+# inside the value
+-----END KEY-----"
+ML_SINGLE='line 1
+  line 2' # comment
 # a comment
 export EXPORTED=yes
 SPACED = padded value
@@ -178,7 +184,7 @@ MIXED="a'
 INNER="a"b"
 EMPTY=
 no equals sign
-` + "CRLF=1\r\n"
+` + "CRLF=1\r\n" + "ML_CRLF=\"a\r\nb\"\r\n"
 
 	envs := squarecloud.EnvVars{}
 	parseDotEnv(content, envs)
@@ -199,6 +205,9 @@ no equals sign
 		"INNER":          `"a"b"`,
 		"EMPTY":          "",
 		"CRLF":           "1",
+		"PEM":            "-----BEGIN KEY-----\nabc\n# inside the value\n-----END KEY-----",
+		"ML_SINGLE":      "line 1\n  line 2",
+		"ML_CRLF":        "a\nb",
 	}
 	if !maps.Equal(envs, want) {
 		for k, v := range want {
@@ -211,5 +220,34 @@ no equals sign
 				t.Errorf("unexpected key %q", k)
 			}
 		}
+	}
+}
+
+// TestListQuotesMultiLineValues: a PEM key prints in quotes, and set
+// --from-file reads that output back unchanged.
+func TestListQuotesMultiLineValues(t *testing.T) {
+	want := squarecloud.EnvVars{"A": "1", "CERT": "-----BEGIN-----\nabc\n-----END-----"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"status":"success","response":{"A":"1","CERT":"-----BEGIN-----\nabc\n-----END-----"}}`)
+	}))
+	defer srv.Close()
+	old := cli.BaseURL
+	cli.BaseURL = srv.URL
+	defer func() { cli.BaseURL = old }()
+
+	f := &fakeCLI{}
+	cmd := NewCommand(f)
+	cmd.SetArgs([]string{"list", "app1"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if out := f.out.String(); out != "A=1\nCERT='-----BEGIN-----\nabc\n-----END-----'\n" {
+		t.Fatalf("stdout = %q", out)
+	}
+	got := squarecloud.EnvVars{}
+	parseDotEnv(f.out.String(), got)
+	if !maps.Equal(got, want) {
+		t.Fatalf("read back as %q, want %q", got, want)
 	}
 }

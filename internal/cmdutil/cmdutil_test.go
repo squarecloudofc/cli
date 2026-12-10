@@ -3,8 +3,11 @@ package cmdutil
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,8 +15,9 @@ import (
 	"testing"
 	"text/tabwriter"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/squarecloudofc/cli/i18n"
+	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/config"
 	"github.com/squarecloudofc/sdk-api-go/v4"
 )
@@ -54,7 +58,7 @@ func TestConfirm(t *testing.T) {
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			isTerminal = func(io.Reader) bool { return c.tty }
+			isTerminal = func(any) bool { return c.tty }
 			t.Cleanup(func() { isTerminal = realIsTerminal })
 
 			f := &fakeCLI{in: strings.NewReader(c.input)}
@@ -114,6 +118,59 @@ func TestZipProjectWarnsAboutLegacyIgnoreFile(t *testing.T) {
 	}
 }
 
+// TestResolveIDWithoutTerminal: with no ID given and stdout not a terminal
+// (CI, output piped), the picker can't run, so resolving fails with a hint
+// to pass the ID, before any API call. Piped stdin alone stops it only on
+// Windows (pickNeedsStdin).
+func TestResolveIDWithoutTerminal(t *testing.T) {
+	t.Chdir(t.TempDir()) // no squarecloud.app with an ID
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"status":"error","code":"ACCESS_DENIED"}`)
+	}))
+	defer srv.Close()
+	t.Cleanup(func() { isTerminal = realIsTerminal })
+	want := i18n.NewLocalizer("en").T("errors.select.no_tty")
+
+	defer func(v bool) { pickNeedsStdin = v }(pickNeedsStdin)
+	for _, needsStdin := range []bool{false, true} {
+		pickNeedsStdin = needsStdin
+		for _, c := range []struct{ in, out bool }{{false, false}, {false, true}, {true, false}, {true, true}} {
+			isTerminal = func(v any) bool {
+				if _, isOut := v.(*bytes.Buffer); isOut {
+					return c.out
+				}
+				return c.in
+			}
+			for name, resolve := range map[string]func(context.Context, cli.SquareCLI, []string) (string, error){
+				"app": ResolveAppID, "database": ResolveDatabaseID,
+			} {
+				requests = 0
+				f := &fakeCLI{in: strings.NewReader(""), api: squarecloud.New("key", squarecloud.WithBaseURL(srv.URL))}
+				id, err := resolve(context.Background(), f, nil)
+				if c.out && (c.in || !needsStdin) {
+					// Past the check: the API answers before any picker.
+					if err == nil || err.Error() == want || requests != 1 {
+						t.Errorf("%s, stdin terminal %v, stdout terminal: %q, %v, %d requests; want the API error", name, c.in, id, err, requests)
+					}
+					continue
+				}
+				if err == nil || err.Error() != want || requests != 0 {
+					t.Errorf("%s, stdin terminal %v, stdout terminal %v, needs stdin %v: %q, %v, %d requests; want %q and no request", name, c.in, c.out, needsStdin, id, err, requests, want)
+				}
+			}
+		}
+	}
+
+	// An ID given needs no terminal.
+	isTerminal = func(any) bool { return false }
+	if id, err := ResolveDatabaseID(context.Background(), &fakeCLI{}, []string{"db1"}); id != "db1" || err != nil {
+		t.Errorf("ResolveDatabaseID(db1) = %q, %v", id, err)
+	}
+}
+
 func TestIsTerminalRejectsFilesAndReaders(t *testing.T) {
 	f, err := os.CreateTemp(t.TempDir(), "stdin")
 	if err != nil {
@@ -151,7 +208,7 @@ func TestTableWriter(t *testing.T) {
 	fmt.Fprintln(w, "api \t a1")
 	w.Flush()
 	lines := strings.Split(got.String(), "\n")
-	column := func(line, s string) int { return lipgloss.Width(line[:strings.Index(line, s)]) }
+	column := func(line, s string) int { return ansi.StringWidth(line[:strings.Index(line, s)]) }
 	if column(lines[0], "ID") != column(lines[1], "a1") {
 		t.Fatalf("CJK header out of line:\n%s", got.String())
 	}

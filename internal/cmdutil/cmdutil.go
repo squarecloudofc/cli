@@ -11,9 +11,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/ui"
@@ -22,7 +24,6 @@ import (
 	"github.com/squarecloudofc/cli/pkg/squareignore"
 	"github.com/squarecloudofc/cli/pkg/zipper"
 	"github.com/squarecloudofc/sdk-api-go/v4"
-	"golang.org/x/term"
 )
 
 // ResolveAppID resolves the target application: positional argument first,
@@ -35,6 +36,9 @@ func ResolveAppID(ctx context.Context, squareCli cli.SquareCLI, args []string) (
 
 	if config, err := squareconfig.Load(); err == nil && config.ID != "" {
 		return config.ID, nil
+	}
+	if err := canPick(squareCli); err != nil {
+		return "", err
 	}
 
 	me, err := squareCli.API().Account.Me(ctx)
@@ -68,6 +72,9 @@ func ResolveAppID(ctx context.Context, squareCli cli.SquareCLI, args []string) (
 func ResolveDatabaseID(ctx context.Context, squareCli cli.SquareCLI, args []string) (string, error) {
 	if len(args) > 0 {
 		return args[0], nil
+	}
+	if err := canPick(squareCli); err != nil {
+		return "", err
 	}
 
 	me, err := squareCli.API().Account.Me(ctx)
@@ -131,7 +138,7 @@ func (t *TableWriter) Flush() error {
 			if j == len(widths) {
 				widths = append(widths, 0)
 			}
-			widths[j] = max(widths[j], lipgloss.Width(cell))
+			widths[j] = max(widths[j], ansi.StringWidth(cell))
 		}
 	}
 
@@ -140,7 +147,7 @@ func (t *TableWriter) Flush() error {
 		for j, cell := range cells {
 			b.WriteString(cell)
 			if j < len(cells)-1 {
-				b.WriteString(strings.Repeat(" ", widths[j]-lipgloss.Width(cell)+2))
+				b.WriteString(strings.Repeat(" ", widths[j]-ansi.StringWidth(cell)+2))
 			}
 		}
 		b.WriteByte('\n')
@@ -156,12 +163,29 @@ func PrintJSON(w io.Writer, v any) error {
 	return encoder.Encode(v)
 }
 
-// isTerminal reports whether r is an interactive terminal. A variable so
-// tests can stand in for one.
-var isTerminal = func(r io.Reader) bool {
-	f, ok := r.(*os.File)
-	return ok && term.IsTerminal(int(f.Fd()))
+// isTerminal reports whether stdin or stdout v is an interactive terminal.
+// A variable so tests can stand in for one.
+var isTerminal = func(v any) bool {
+	f, ok := v.(*os.File)
+	return ok && term.IsTerminal(f.Fd())
 }
+
+// canPick is nil when the picker can run: stdout is a terminal. In CI or
+// with output piped it says to pass the ID instead, before any API call;
+// bubbletea would draw the list into the pipe. Piped stdin is fine on Linux
+// and macOS, where bubbletea reads keys from the terminal itself
+// (cat f | squarecloud app file write). On Windows it is not: the picker
+// hangs after Enter until another key comes and swallows that key, so there
+// stdin must be a terminal too.
+func canPick(squareCli cli.SquareCLI) error {
+	if isTerminal(squareCli.Out()) && (!pickNeedsStdin || isTerminal(squareCli.In())) {
+		return nil
+	}
+	return errors.New(squareCli.I18n().T("errors.select.no_tty"))
+}
+
+// pickNeedsStdin: see canPick.
+var pickNeedsStdin = runtime.GOOS == "windows"
 
 // IsTerminal reports whether r is an interactive terminal, so a command can
 // ask questions.
@@ -213,13 +237,17 @@ func ZipProject(squareCli cli.SquareCLI, dir string) (*os.File, error) {
 	})
 }
 
-// FormatBytes renders a byte count in a compact human form.
-func FormatBytes(size int64) string {
-	const (
-		KB = 1024
-		MB = KB * 1024
-		GB = MB * 1024
-	)
+// FormatBytes renders a byte count in a compact human form, in units of 1024.
+func FormatBytes(size int64) string { return formatBytes(size, 1024) }
+
+// FormatDecimalBytes is FormatBytes in units of 1000, as Blob counts its
+// storage: 1 GB is 1,000,000,000 bytes.
+func FormatDecimalBytes(size int64) string { return formatBytes(size, 1000) }
+
+func formatBytes(size, unit int64) string {
+	KB := unit
+	MB := KB * unit
+	GB := MB * unit
 
 	switch {
 	case size >= GB:

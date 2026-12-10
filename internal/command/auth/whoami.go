@@ -47,6 +47,10 @@ func NewWhoamiCommand(squareCli cli.SquareCLI) *cobra.Command {
 						"PlanRemaining": daysUntil(*self.Plan.Duration, time.Now()),
 					},
 				}))
+				// 0 on a plan that has not renewed since the API began to send it.
+				if self.Plan.AnchorDay > 0 {
+					fmt.Fprintln(squareCli.Out(), squareCli.I18n().T("commands.auth.whoami.logged.due_day", map[string]any{"Day": self.Plan.AnchorDay}))
+				}
 			}
 
 			// Expiry and scopes describe the saved key, not an env override.

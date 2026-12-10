@@ -25,8 +25,8 @@ Windows (PowerShell, no administrator rights):
 irm https://raw.githubusercontent.com/squarecloudofc/cli/master/scripts/install.ps1 | iex
 ```
 
-It installs into `%LocalAppData%\squarecloud\bin` and adds that folder to your
-user `PATH`.
+It installs into `%LocalAppData%\squarecloud\bin` (or
+`$env:SQUARECLOUD_INSTALL_DIR`) and adds that folder to your user `PATH`.
 
 Debian, Ubuntu, Fedora and RHEL: download the `.deb` or `.rpm` for your
 architecture from the [latest release](https://github.com/squarecloudofc/cli/releases/latest)
@@ -47,7 +47,8 @@ npm install -g @squarecloud/cli
 
 Every release signs `checksums.txt`, which lists the SHA-256 of every archive
 and package, with [cosign](https://docs.sigstore.dev/) keyless signing. To
-check a release by hand:
+check a release by hand (this needs cosign v3 or later: from 3.3.0 on,
+releases are signed in its bundle format):
 
 ```bash
 cosign verify-blob checksums.txt \
@@ -70,7 +71,10 @@ squarecloud app logs -f       # print the latest logs and follow new ones (inter
 Commands that print data (`list`, `info`, `status`, `logs`, `whoami`,
 `upload`, ...) accept `--json` for raw machine-readable output; the others
 reject it with an error. App/db IDs can be omitted: the CLI falls back to the
-`squarecloud.app` config file or an interactive picker.
+`squarecloud.app` config file or an interactive picker: the arrow keys or
+`j`/`k` move, Enter picks, Esc or Ctrl+C cancels. The picker needs stdout to
+be a terminal (on Windows, stdin too); in CI or with output piped, the
+command exits 1 and asks for the ID instead.
 
 ## Ignoring files
 
@@ -122,8 +126,8 @@ of these options, `auth login` exits with a hint.
 If this machine is already logged in to another account, `auth login` asks
 before replacing it (`--yes` skips the question).
 
-`auth whoami` shows the account, its plan and, for browser logins, when the
-key expires and its scopes. `auth logout` removes the saved key from this
+`auth whoami` shows the account, its plan and the day of the month it is due
+and, for browser logins, when the key expires and its scopes. `auth logout` removes the saved key from this
 machine. If a command reports that the session expired, the key was revoked
 or it lacks a permission, run `squarecloud auth login` again.
 
@@ -157,6 +161,7 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `status` | Square Cloud platform health, open incidents and affected components |
 | `init [--yes] [--force]` | Create a `squarecloud.app` for the project in the current folder |
 | `upgrade [--check]` | Update the CLI to the latest release |
+| `uninstall [--yes] [--keep-config]` | Remove the CLI, its settings and saved API keys from this computer |
 | `integration install` / `uninstall [--dry-run]` | Add or remove "Send to Square Cloud" in the Windows Explorer menu |
 | `zip` | Zip the current folder |
 | `upload` | Upload a new application (also `app upload`) |
@@ -180,6 +185,7 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `app file list/read/write/move/delete` | Remote file manager (`write --from <file>` is binary-safe; `read -o <file>` creates new files with 0600 permissions) |
 | `app deploy list/current/webhook/github link\|unlink` | Deployments & Git integrations |
 | `app network dns/domain/analytics/errors/logs/performance/purge-cache` | DNS, custom domain & edge observability |
+| `app network outbound [id]` | Hosts the app connected to in the last 15 minutes, with connection counts (Manager role or higher in a workspace) |
 | `app snapshot list/create/restore` | Application snapshots |
 
 ### `db`
@@ -189,8 +195,9 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `db list` | List your databases |
 | `db create --name --memory --type --version` | Create a database |
 | `db info/status/metrics [id]` | Inspect a database (`metrics --range 24h\|7d`) |
+| `db status --workspace <id>` | Status of every database shared in a workspace |
 | `db start/stop [id]` | Lifecycle signals |
-| `db update [id] --name/--memory` | Update a database |
+| `db update [id] --name/--memory` | Update a database (a new `--memory` restarts PostgreSQL, MySQL and Redis; MongoDB resizes live) |
 | `db delete [id]` | Delete a database |
 | `db credentials certificate/reset` | TLS certificate & credential rotation |
 | `db snapshot list/create/restore` | Database snapshots |
@@ -203,15 +210,31 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `blob upload <file> [--name <name>] [--private]` | Upload a file; prints its ID and URL |
 | `blob url <id>` | Print a download link (only the link goes to stdout) |
 | `blob delete <id>` | Delete a file for good (asks first; `-y` skips) |
-| `blob stats` | Files stored and storage used of your plan |
+| `blob stats` | Files stored and storage used, against your plan or, with overage on, its limit, and today's downloads against the daily limit (`--json` prints the whole usage record) |
 
 ### `workspace`
 
 | Command | Description |
 | ------- | ----------- |
-| `workspace list/create/info/delete/leave` | Manage workspaces |
-| `workspace app add/remove` | Share apps with a workspace |
-| `workspace member add/update/remove/invite-code` | Manage members |
+| `workspace list/create/info/delete/leave` | Manage workspaces (`info` lists members, apps and databases) |
+| `workspace update <id> [--name] [--icon <icon> --color <color>] [--no-icon]` | Rename a workspace or change its icon |
+| `workspace app add <id> <app id>...` / `remove <id> <app id>` | Share apps with a workspace (up to 20 at once) |
+| `workspace db add <id> <db id>...` / `remove <id> <db id>` | Share databases with a workspace (up to 20 at once) |
+| `workspace member add <id> <code> <group> [--expires <date>]` | Add a member, optionally until a date |
+| `workspace member update <id> <member id> [group] [--expires <date>\|--no-expiry] [--alerts=true\|false]` | Change a member's group, access deadline or alerts |
+| `workspace member remove/invite-code` | Remove a member, or get your invite code |
+
+`--icon` takes `briefcase`, `buildings`, `code`, `terminal`, `rocket`,
+`robot`, `game-controller`, `storefront`, `shopping-cart`, `globe`,
+`lightning`, `flask`, `graduation-cap`, `heart`, `music-note`, `camera`,
+`palette`, `chat-circle`, `users-three`, `shield-check`, `database`, `cpu`,
+`leaf` or `star`, and `--color` one of `blue`, `violet`, `pink`, `red`,
+`orange`, `amber`, `green` or `teal`. `--expires` takes a date
+(`2026-12-31`, the start of that day in your time zone) or an RFC 3339 time,
+at most 365 days ahead. Members reach a shared app or database by its ID
+followed by `-` and the workspace ID (`db info <db id>-<workspace id>`). The
+port of a shared database shows from the Maintainer role up, and `db info`
+shows `-` below it.
 
 Destructive commands (`delete`, `env replace`, `env remove --all`,
 `credentials reset`, `purge-cache`, `snapshot restore`, `file read -o` over an
@@ -223,8 +246,9 @@ reported as such, not as an error.
 A snapshot restore that takes longer than about 90 seconds keeps running on
 the server. `snapshot restore` then follows it, printing each step, until it
 succeeds or fails (exit code 1 with the reason); Ctrl+C stops watching, not
-the restore. `--no-wait` returns at that point instead of following it. A snapshot download link
-is valid for 1 hour.
+the restore. `--no-wait` returns at that point instead of following it. The
+download link of `snapshot create` is valid for 1 hour; a `url` in
+`snapshot list --json` may have only about 15 minutes left.
 
 `app metrics --range 7d` shows hourly averages and peaks on Pro and Enterprise
 plans (apps of 512 MB or more). Other plans get the last 24 hours, with a note
@@ -243,7 +267,14 @@ typed. The application reads its variables through a shell, so a value with
 spaces or characters such as `$`, `&`, `;` or `|` is sent in quotes: single
 quotes, or double quotes when the value has a single quote. A value already in
 one pair of quotes is kept as written, so `'URL="${HOST}:3000"'` still refers
-to another variable.
+to another variable. In a `--from-file` file, a quoted value can span lines, as
+a PEM key does; `app env list` prints such a value in quotes, so its output
+reads back the same.
+
+`app network dns` marks each record that is optional (the SSL TXT records,
+while your own proxy serves HTTPS for the domain) or the CNAME that replaces
+the SSL TXT records, and says what public DNS holds for a pending record. The
+domain is ready once every other record is active.
 
 ## Blob
 
@@ -256,16 +287,20 @@ retried: reads, and parts. A private file has no public URL: `blob url <id>`
 makes a temporary link.
 
 ```console
-$ squarecloud blob upload backup.tar.gz
-Uploading backup.tar.gz (1.20 GB)...
+$ squarecloud blob upload assets.tar.gz
+Uploading assets.tar.gz (1.20 GB)...
 Sent part 77 of 77
-✓ Uploaded as 123456789/backup.tar.gz
-  https://blob.squarecloud.dev/123456789/backup.tar.gz
+✓ Uploaded as pub/123456789/assets.tar.gz
+  https://blob.squarecloud.dev/pub/123456789/assets.tar.gz
 ```
 
-Keys from an `auth login` before this version lack the Blob permissions: the
+Keys from an `auth login` before 3.2.0 lack the Blob permissions: the
 first Blob command then asks you to run `squarecloud auth login` again. A key
 in `SQUARECLOUD_API_KEY` needs `blob:read` and `blob:write`.
+
+Blob needs an active plan for every command, listing and deleting included.
+An upload past your storage fails until you delete files or turn on overage
+in the dashboard; `blob stats` then shows the overage limit as the ceiling.
 
 ## Windows Explorer
 
@@ -299,9 +334,12 @@ set to "as arguments".
 ## Language
 
 Messages, help and flag descriptions follow your system language, detected on
-every run: the `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG` variable when set,
-otherwise the OS display language (on Windows, the display language, not the
-regional format). A language without a translation falls back to English. To pick one for a single run: `LC_ALL=pt_BR squarecloud --help`.
+every run: the `LANGUAGE` variable when set (a list such as `ru:pt_BR`, where
+the first language with a translation wins), else `LC_ALL`, `LC_MESSAGES` or
+`LANG`, otherwise the OS display language (on Windows, the display language,
+not the regional format; on Linux, `locale.conf`). A language without a
+translation falls back to English. To pick one for a single run:
+`LC_ALL=pt_BR squarecloud --help`.
 
 ## Debugging
 
@@ -342,3 +380,29 @@ sudo dnf install ./squarecloud-*.rpm     # from an .rpm: same
 
 A binary in `/usr/bin` counts as installed from a package: the `.deb` and
 `.rpm` put it there, and the install scripts never do.
+
+## Uninstall
+
+```bash
+squarecloud uninstall                 # list what goes, ask, then remove it
+squarecloud uninstall --keep-config   # keep the settings and saved API keys
+```
+
+`uninstall` lists everything it will remove and asks first; without a
+terminal it needs `--yes`. It removes:
+
+- the binary, when an install script or a manual copy put it there (on
+  Windows the running `squarecloud.exe` is deleted as soon as the command
+  ends);
+- on Windows, the `%LocalAppData%\squarecloud\bin` entry `install.ps1` added
+  to your user `PATH` (open a new terminal afterwards) and the Explorer menu
+  entry of `integration install`;
+- unless `--keep-config`, the API key of every profile from the keychain and
+  the CLI's config folder.
+
+A copy that npm or the system package manager installed is left for them to
+remove, and `uninstall` prints the command: `npm uninstall -g @squarecloud/cli`,
+`sudo apt remove squarecloud` or `sudo dnf remove squarecloud`. A development
+build (`go run`, or `go build` without a version) is never deleted. A
+`PATH` line that `install.sh` added to your shell's startup file stays: other
+tools may use `~/.local/bin`.

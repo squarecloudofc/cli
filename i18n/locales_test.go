@@ -82,17 +82,55 @@ func TestDetectSystemLanguage(t *testing.T) {
 	for env, want := range map[string]string{
 		"pt_BR.UTF-8": "pt",
 		"pt_PT":       "pt",
+		"pt.UTF-8":    "pt",
 		"zh_TW.UTF-8": "zh",
 		"zh-CN":       "zh",
 		"es_MX.UTF-8": "es",
 		"de_AT.UTF-8": "de",
+		"de_DE@euro":  "de",
 		"en_GB.UTF-8": "en",
 		"C":           "en",
+		"C.UTF-8":     "en",
+		"POSIX":       "en",
 		"xx_YY":       "en",
 	} {
 		t.Setenv("LC_ALL", env)
 		if got := DetectSystemLanguage(); got != want {
 			t.Errorf("LC_ALL=%s: DetectSystemLanguage() = %q, want %q", env, got, want)
+		}
+	}
+
+	// LC_ALL wins over LANG, and LANGUAGE, a list, over both.
+	t.Setenv("LC_ALL", "ja_JP.UTF-8")
+	t.Setenv("LANG", "fr_FR.UTF-8")
+	if got := DetectSystemLanguage(); got != "ja" {
+		t.Errorf("LC_ALL=ja_JP LANG=fr_FR: DetectSystemLanguage() = %q, want ja", got)
+	}
+	t.Setenv("LANGUAGE", "ru_RU:it_IT:en")
+	if got := DetectSystemLanguage(); got != "it" {
+		t.Errorf("LANGUAGE=ru_RU:it_IT:en: DetectSystemLanguage() = %q, want it", got)
+	}
+}
+
+func TestParseAppleLanguages(t *testing.T) {
+	got := parseAppleLanguages("(\n    \"pt-BR\",\n    en,\n    \"zh-Hans-CN\"\n)\n")
+	if want := []string{"pt-BR", "en", "zh-Hans-CN"}; !slices.Equal(got, want) {
+		t.Errorf("parseAppleLanguages = %q, want %q", got, want)
+	}
+	if got := parseAppleLanguages(""); got != nil {
+		t.Errorf("parseAppleLanguages(\"\") = %q, want nil", got)
+	}
+}
+
+func TestParseLocaleConf(t *testing.T) {
+	for content, want := range map[string]string{
+		"LANG=de_DE.UTF-8\n":                                 "de_DE.UTF-8",
+		"LANG=en_US.UTF-8\nLC_MESSAGES=\"ja_JP.UTF-8\"\n":    "ja_JP.UTF-8",
+		"LC_TIME=pt_BR.UTF-8\nLC_ALL=\nLANG=es_ES.UTF-8\r\n": "es_ES.UTF-8",
+		"# no locale\n":                                      "",
+	} {
+		if got := parseLocaleConf(content); got != want {
+			t.Errorf("parseLocaleConf(%q) = %q, want %q", content, got, want)
 		}
 	}
 }
@@ -103,7 +141,7 @@ func TestDetectSystemLanguageWithoutEnv(t *testing.T) {
 	for _, env := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
 		t.Setenv(env, "")
 	}
-	langs := uiLanguages()
+	langs := systemLanguages()
 	if runtime.GOOS == "windows" && len(langs) == 0 {
 		t.Fatal("Windows returned no display language")
 	}

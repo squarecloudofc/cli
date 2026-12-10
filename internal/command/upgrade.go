@@ -46,28 +46,28 @@ func NewUpgradeCommand(squareCli cli.SquareCLI) *cobra.Command {
 			}
 			// npm and the system package manager own their copy: say how to
 			// update it instead of replacing a file they track.
-			var managed string
+			var packaged string
 			const releases = "https://github.com/squarecloudofc/cli/releases/latest"
-			switch {
-			case updater.InstalledWithNPM(exe):
-				managed = t.T("commands.upgrade.npm")
-			case updater.PackagedBy(exe) == "deb":
-				managed = t.T("commands.upgrade.package_deb", map[string]any{"Link": releases})
-			case updater.PackagedBy(exe) == "rpm":
-				managed = t.T("commands.upgrade.package_rpm", map[string]any{"Link": releases})
+			switch updater.InstallMethod(exe, build.Version) {
+			case "npm":
+				packaged = t.T("commands.upgrade.npm")
+			case "deb":
+				packaged = t.T("commands.upgrade.package_deb", map[string]any{"Link": releases})
+			case "rpm":
+				packaged = t.T("commands.upgrade.package_rpm", map[string]any{"Link": releases})
 			}
 
 			if check {
 				fmt.Fprintf(out, "%s %s\n", ui.TextBlue.Render("i"), t.T("commands.upgrade.available", map[string]any{"Version": build.Version, "Latest": latest}))
-				if managed != "" {
-					fmt.Fprintln(out, managed)
+				if packaged != "" {
+					fmt.Fprintln(out, packaged)
 				} else {
 					fmt.Fprintln(out, t.T("commands.upgrade.run"))
 				}
 				return nil
 			}
-			if managed != "" {
-				return errors.New(managed)
+			if packaged != "" {
+				return errors.New(packaged)
 			}
 
 			fmt.Fprintln(out, t.T("commands.upgrade.downloading", map[string]any{"Latest": latest}))

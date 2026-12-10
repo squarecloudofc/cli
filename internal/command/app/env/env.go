@@ -68,7 +68,13 @@ func newListCommand(squareCli cli.SquareCLI) *cobra.Command {
 			sort.Strings(keys)
 
 			for _, key := range keys {
-				fmt.Fprintf(squareCli.Out(), "%s=%s\n", key, envs[key])
+				value := envs[key]
+				// In quotes, the lines of a PEM key read as one value, as
+				// set --from-file takes them back.
+				if strings.Contains(value, "\n") {
+					value = shellQuote(value)
+				}
+				fmt.Fprintf(squareCli.Out(), "%s=%s\n", key, value)
 			}
 
 			return nil
@@ -286,13 +292,15 @@ func isShellQuoted(value string) bool {
 
 // parseDotEnv adds the KEY=VALUE lines of a .env file to envs. Blank lines,
 // # comments and lines without "=" are skipped; "export " is allowed. A value
-// in matching quotes is taken as is between them; an unquoted value ends at
-// " #" (a comment) and is otherwise kept verbatim, stray quotes included.
-// ponytail: no escape sequences or multi-line values; add if asked.
+// in matching quotes is taken as is between them, and may span lines, as a
+// PEM key does. An unquoted value ends at " #" (a comment) and is otherwise
+// kept verbatim, stray quotes included.
+// ponytail: no escape sequences; add if asked.
 func parseDotEnv(content string, envs squarecloud.EnvVars) {
 	// A UTF-8 BOM (Windows editors) would otherwise prefix the first key.
-	for _, line := range strings.Split(strings.TrimPrefix(content, "\xef\xbb\xbf"), "\n") {
-		line = strings.TrimSpace(line)
+	lines := strings.Split(strings.TrimPrefix(content, "\xef\xbb\xbf"), "\n")
+	for i := 0; i < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -301,8 +309,38 @@ func parseDotEnv(content string, envs squarecloud.EnvVars) {
 		if !found {
 			continue
 		}
-		envs[strings.TrimSpace(key)] = dotEnvValue(strings.TrimSpace(value))
+		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
+		if multi, used, ok := multiLineValue(value, lines[i+1:]); ok {
+			envs[key] = multi
+			i += used
+			continue
+		}
+		envs[key] = dotEnvValue(value)
 	}
+}
+
+// multiLineValue reads a value whose opening quote has no match on its own
+// line. The first later line with that quote must close the value there (only
+// a comment may follow), or the value is not multi-line and stays as written.
+// It returns the value and how many of the next lines it took.
+func multiLineValue(value string, next []string) (string, int, bool) {
+	if value == "" || (value[0] != '"' && value[0] != '\'') || strings.IndexByte(value[1:], value[0]) >= 0 {
+		return "", 0, false
+	}
+	parts := []string{value[1:]}
+	for n, line := range next {
+		line = strings.TrimSuffix(line, "\r")
+		end := strings.IndexByte(line, value[0])
+		if end < 0 {
+			parts = append(parts, line)
+			continue
+		}
+		if rest := strings.TrimSpace(line[end+1:]); rest != "" && rest[0] != '#' {
+			return "", 0, false
+		}
+		return strings.Join(append(parts, line[:end]), "\n"), n + 1, true
+	}
+	return "", 0, false
 }
 
 func dotEnvValue(value string) string {

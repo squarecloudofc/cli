@@ -5,14 +5,20 @@ package selector
 import (
 	"errors"
 	"fmt"
+	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/squarecloudofc/cli/internal/ui"
 )
 
 // ErrCanceled is returned when the user aborts the selection (esc/ctrl+c).
 var ErrCanceled = errors.New("selection canceled")
+
+var (
+	titleStyle    = ui.Style{Bold: true}
+	selectedStyle = ui.Style{Fg: ansi.IndexedColor(33)}
+)
 
 type Item struct {
 	ID    string
@@ -25,9 +31,12 @@ type model struct {
 	title string
 	items []Item
 
-	selectedIndex int
-	selected      *Item
-	done          bool
+	cursor int
+	offset int // first item on screen, when they don't all fit
+	height int // terminal rows, 0 until known
+
+	selected *Item
+	done     bool
 }
 
 // Run renders the picker and blocks until the user selects an item or
@@ -51,18 +60,17 @@ func (m *model) Init() tea.Cmd {
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if msg, ok := msg.(tea.KeyMsg); ok {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.height = msg.Height
+	case tea.KeyPressMsg:
 		switch msg.String() {
-		case tea.KeyUp.String():
-			if m.selectedIndex > 0 {
-				m.selectedIndex--
-			}
-		case tea.KeyDown.String():
-			if m.selectedIndex+1 < len(m.items) {
-				m.selectedIndex++
-			}
+		case "up", "k":
+			m.cursor = max(m.cursor-1, 0)
+		case "down", "j":
+			m.cursor = min(m.cursor+1, len(m.items)-1)
 		case "enter":
-			m.selected = &m.items[m.selectedIndex]
+			m.selected = &m.items[m.cursor]
 			m.done = true
 			return m, tea.Quit
 		case "ctrl+c", "esc":
@@ -71,29 +79,39 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 
+	// Scroll just enough to keep the cursor on screen, and no further than
+	// the last screenful (the terminal may have grown).
+	rows := m.rows()
+	m.offset = min(m.offset, m.cursor, max(len(m.items)-rows, 0))
+	m.offset = max(m.offset, m.cursor-rows+1)
 	return m, nil
 }
 
-func (m *model) View() string {
+// rows is how many items fit under the title: the screen minus the blank
+// line and the title above the list and the empty line below it.
+func (m *model) rows() int {
+	if m.height == 0 {
+		return len(m.items)
+	}
+	return max(m.height-3, 1)
+}
+
+func (m *model) View() tea.View {
 	if m.done {
-		return ""
+		return tea.NewView("")
 	}
 
-	s := fmt.Sprintf("\n %s\n", lipgloss.NewStyle().Bold(true).Render(m.title))
+	var b strings.Builder
+	fmt.Fprintf(&b, "\n %s\n", titleStyle.Render(m.title))
 
-	for i, item := range m.items {
-		label := lipgloss.NewStyle()
-		if m.selectedIndex == i {
-			label = label.Foreground(lipgloss.ANSIColor(33)).SetString("⏵ ")
-		} else {
-			label = label.Foreground(ui.TextPrimary.GetForeground()).SetString("  ")
+	for i := m.offset; i < min(m.offset+m.rows(), len(m.items)); i++ {
+		item := m.items[i]
+		label := "   " + item.Label
+		if i == m.cursor {
+			label = selectedStyle.Render("⏵  " + item.Label)
 		}
-
-		desc := lipgloss.NewStyle().SetString(item.Desc).Foreground(ui.TextTertiary.GetForeground())
-
-		s += lipgloss.NewStyle().PaddingLeft(2).Render(fmt.Sprintf("%s %s", label.Render(item.Label), desc))
-		s += "\n"
+		fmt.Fprintf(&b, "  %s %s\n", label, ui.TextTertiary.Render(item.Desc))
 	}
 
-	return s
+	return tea.NewView(b.String())
 }

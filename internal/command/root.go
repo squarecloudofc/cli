@@ -16,6 +16,7 @@ func AddCommands(cmd *cobra.Command, squareCli cli.SquareCLI) {
 		NewStatusCommand(squareCli),
 		NewInitCommand(squareCli),
 		NewUpgradeCommand(squareCli),
+		NewUninstallCommand(squareCli),
 
 		app.NewAppCommand(squareCli),
 		// upload/commit are also exposed at the top level — the headline UX.

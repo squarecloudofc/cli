@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/squarecloudofc/cli/i18n"
 	"github.com/squarecloudofc/cli/internal/blob"
@@ -81,5 +82,39 @@ func TestDeleteAsksFirst(t *testing.T) {
 	}
 	if _, calls, err := run(t, `{"status":"success"}`, "delete", "u/a.png", "-y"); err != nil || calls != 1 {
 		t.Fatalf("delete -y: err %v, %d requests", err, calls)
+	}
+}
+
+// stats --json prints the record as sent, and with overage on the ceiling is
+// overage.limit, not the included storage.
+func TestStats(t *testing.T) {
+	const record = `{"usage":{"objects":2,"storage":1500000000},"plan":{"included":1000000000,"legacy":null,"anchorDay":5},"overage":{"enabled":true,"cap":4000000000,"suspended":false,"limit":5000000000,"max_gb":null}}`
+	f, _, err := run(t, `{"status":"success","response":`+record+`}`, "stats", "--json")
+	if err != nil || !strings.Contains(f.out.String(), `"anchorDay": 5`) {
+		t.Fatalf("stats --json: err %v, stdout %q", err, f.out.String())
+	}
+
+	f, _, err = run(t, `{"status":"success","response":`+record+`}`, "stats")
+	want := i18n.NewLocalizer("en").T("commands.blob.stats.storage_overage", map[string]any{"Used": "1.50 GB", "Limit": "5.00 GB", "Included": "1.00 GB"})
+	if err != nil || !strings.Contains(f.out.String(), want) {
+		t.Fatalf("stats: err %v, stdout %q, want %q", err, f.out.String(), want)
+	}
+}
+
+// Every plan gets the downloads line, reset time in local time; with nothing
+// stored the byte limit is 0 and left out.
+func TestStatsDownloads(t *testing.T) {
+	resets := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC).Local().Format("15:04")
+	for _, tc := range []struct{ downloads, want string }{
+		{`{"bytes":1200000000,"count":3401,"limit_bytes":13500000000,"limit_count":50000,"resets_at":"2026-12-11T00:00:00.000Z"}`,
+			"Downloads today: 1.20 GB of 13.50 GB · 3401 of 50000 · resets at " + resets + "\n"},
+		{`{"bytes":0,"count":0,"limit_bytes":0,"limit_count":50000,"resets_at":"2026-12-11T00:00:00Z"}`,
+			"Downloads today: 0 Bytes · 0 of 50000 · resets at " + resets + "\n"},
+	} {
+		record := `{"usage":{"objects":0,"storage":0},"plan":{"included":1000000000},"overage":{"enabled":false},"downloads":` + tc.downloads + `}`
+		f, _, err := run(t, `{"status":"success","response":`+record+`}`, "stats")
+		if err != nil || !strings.HasSuffix(f.out.String(), tc.want) {
+			t.Fatalf("stats: err %v, stdout %q, want it to end with %q", err, f.out.String(), tc.want)
+		}
 	}
 }

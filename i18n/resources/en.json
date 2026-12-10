@@ -14,11 +14,18 @@
       "env_busy": "Another change to the environment variables is in progress. Try again in a moment.",
       "snapshots_unavailable": "Snapshots are temporarily unavailable. Try again in about 30 seconds.",
       "cluster_maintenance": "The server that hosts this resource is under maintenance. Try again in a few minutes.",
-      "missing_scope": "Your API key doesn't have the permission this command needs. Run squarecloud auth login to get a new key that has it."
+      "daily_restores_limit": "You've reached your plan's daily limit of snapshot restores (applications and databases count together). Retrying now won't help: try again later.",
+      "daily_snapshots_limit": "You've reached your plan's daily limit of snapshots. Retrying now won't help: try again later.",
+      "missing_scope": "Your API key doesn't have the permission this command needs. Run squarecloud auth login to get a new key that has it.",
+      "blob_no_plan": "Square Cloud Blob needs an active plan. Choose one at https://squarecloud.app/pricing, then try again.",
+      "storage_quota_exceeded": "Your Blob storage is full. Delete files you no longer need, or turn on overage in the dashboard to store more."
     },
     "confirm": {
       "no_tty": "Can't ask for confirmation: this isn't an interactive terminal. Run the command again with --yes (-y) to confirm, or run it in a terminal.",
       "declined": "Canceled. Nothing was changed. Use --yes (-y) to skip this question."
+    },
+    "select": {
+      "no_tty": "Can't show the list to pick from: this isn't an interactive terminal. Pass the ID in the command (its --help shows where), or run it in a terminal."
     },
     "config": {
       "no_dir": "Can't find a folder for the CLI config: set HOME (APPDATA on Windows) to save a login, or use SQUARECLOUD_API_KEY.",
@@ -48,12 +55,14 @@
       "app_id": "APP ID",
       "app_name": "APP NAME",
       "apps": "APPS",
+      "databases": "DATABASES",
       "db_id": "DB ID",
       "workspace_id": "WORKSPACE ID",
       "member_id": "MEMBER ID",
       "members": "MEMBERS",
       "group": "GROUP",
       "joined": "JOINED",
+      "expires": "EXPIRES",
       "created": "CREATED",
       "modified": "MODIFIED",
       "last_update": "LAST UPDATED",
@@ -79,7 +88,11 @@
       "errors": "ERRORS",
       "disk_io": "DISK I/O",
       "storage": "STORAGE",
-      "url": "URL"
+      "url": "URL",
+      "note": "NOTE",
+      "connections": "CONNECTIONS",
+      "platform": "PLATFORM",
+      "last_seen": "LAST CONNECTION"
     },
     "field": {
       "id": "ID:",
@@ -91,6 +104,7 @@
       "port": "Port:",
       "cluster": "Cluster:",
       "owner": "Owner:",
+      "icon": "Icon:",
       "domain": "Domain:",
       "custom_domain": "Custom domain:",
       "created_at": "Created at:",
@@ -256,6 +270,9 @@
           },
           "purge_cache": {
             "short": "Purge the entire edge cache of your application"
+          },
+          "outbound": {
+            "short": "View the hosts your application connected to in the last 15 minutes"
           }
         }
       },
@@ -324,7 +341,7 @@
           "short": "Create a new workspace"
         },
         "info": {
-          "short": "View members and applications of a workspace"
+          "short": "View the members, applications and databases of a workspace"
         },
         "delete": {
           "short": "Delete a workspace"
@@ -332,15 +349,29 @@
         "leave": {
           "short": "Leave a workspace"
         },
+        "update": {
+          "short": "Rename a workspace or change its icon"
+        },
         "app": {
           "root": {
             "short": "Share applications with a workspace"
           },
           "add": {
-            "short": "Share an application with a workspace"
+            "short": "Share one or more applications with a workspace (up to 20 at once)"
           },
           "remove": {
             "short": "Remove an application from a workspace"
+          }
+        },
+        "database": {
+          "root": {
+            "short": "Share databases with a workspace"
+          },
+          "add": {
+            "short": "Share one or more databases with a workspace (up to 20 at once)"
+          },
+          "remove": {
+            "short": "Stop sharing a database with a workspace"
           }
         },
         "member": {
@@ -351,7 +382,7 @@
             "short": "Add a member by invite code"
           },
           "update": {
-            "short": "Change the permission group of a member"
+            "short": "Change a member's group, access deadline or alerts"
           },
           "remove": {
             "short": "Remove a member from a workspace"
@@ -383,6 +414,9 @@
       },
       "upgrade": {
         "short": "Update the CLI to the latest release"
+      },
+      "uninstall": {
+        "short": "Remove the CLI, its settings and saved API keys from this computer"
       },
       "blob": {
         "root": {
@@ -426,6 +460,7 @@
       "path": "Destination folder inside the application",
       "status_all_apps": "Show the status of every application",
       "status_all_databases": "Show the status of every database",
+      "status_workspace": "Show the status of the databases shared in this workspace",
       "raw": "Print raw numeric stats as JSON",
       "from_file": "Read variables from a .env style file",
       "remove_all_envs": "Remove every environment variable",
@@ -456,7 +491,15 @@
       "profile": "Use the login saved under this profile (default: SQUARECLOUD_PROFILE, or default)",
       "blob_name": "Object name, without the extension (default: the file name)",
       "blob_private": "Store the file as private, reachable only through temporary links",
-      "dry_run": "Show what would change without changing anything"
+      "dry_run": "Show what would change without changing anything",
+      "keep_config": "Keep the settings and the API keys saved in the keychain",
+      "workspace_name": "New workspace name (1-32 characters)",
+      "workspace_icon": "Icon name, such as rocket, code or database (use with --color)",
+      "workspace_color": "Icon color: blue, violet, pink, red, orange, amber, green or teal",
+      "workspace_no_icon": "Remove the icon",
+      "member_expires": "When the access ends: a date (YYYY-MM-DD, at the start of that day) or an RFC 3339 time, up to 365 days ahead",
+      "member_no_expiry": "Remove the access deadline",
+      "member_alerts": "Turn the member's workspace alerts on or off (--alerts=false turns them off)"
     },
     "help": {
       "flag": "Show help for this command",
@@ -616,7 +659,16 @@
       "network": {
         "invalid_time": "Invalid value for {{ .Flag }}: {{ .Value }}. Use an RFC 3339 time such as 2026-01-02T15:04:05Z.",
         "dns": {
-          "empty": "No DNS records. Configure a custom domain first."
+          "empty": "No DNS records. Configure a custom domain first.",
+          "optional": "optional while your own proxy serves HTTPS",
+          "fallback": "replaces the SSL TXT records; never create both",
+          "observed": {
+            "match": "published; validation follows within minutes",
+            "mismatch": "another value is published there; replace it",
+            "absent": "not published yet"
+          },
+          "ready": "The domain is ready: every required record is active.",
+          "pending": "Required records still pending: {{ .Count }}"
         },
         "domain": {
           "success": "Custom domain {{ .Domain }} configured successfully",
@@ -638,6 +690,10 @@
         "purge_cache": {
           "confirm": "Purge the ENTIRE edge cache of {{ .Appid }}?",
           "success": "Edge cache purged successfully"
+        },
+        "outbound": {
+          "empty": "No outbound connections in the last 15 minutes.",
+          "other": "Other hosts: {{ .Hosts }} ({{ .Connections }} connections)"
         }
       }
     },
@@ -650,7 +706,8 @@
         "password_warning": "Save the password now: it is shown only once and cannot be recovered."
       },
       "update": {
-        "success": "Database updated successfully"
+        "success": "Database updated successfully",
+        "restart": "The new memory restarts PostgreSQL, MySQL and Redis databases, which drops their open connections. MongoDB resizes without a restart."
       },
       "delete": {
         "confirm": "Delete the database {{ .Id }}? This action is irreversible",
@@ -676,7 +733,8 @@
       },
       "info": {
         "members": "Members:",
-        "applications": "Applications:"
+        "applications": "Applications:",
+        "databases": "Databases:"
       },
       "delete": {
         "confirm": "Delete the workspace {{ .Id }}? This action is irreversible",
@@ -686,12 +744,23 @@
         "confirm": "Leave the workspace {{ .Id }}?",
         "success": "You left the workspace successfully"
       },
+      "update": {
+        "success": "Workspace updated successfully"
+      },
       "app": {
         "add": {
-          "success": "Application shared with the workspace successfully"
+          "success": "{{ if eq .Count 1 }}Application shared{{ else }}{{ .Count }} applications shared{{ end }} with the workspace successfully"
         },
         "remove": {
           "success": "Application removed from the workspace successfully"
+        }
+      },
+      "database": {
+        "add": {
+          "success": "{{ if eq .Count 1 }}Database shared{{ else }}{{ .Count }} databases shared{{ end }} with the workspace successfully"
+        },
+        "remove": {
+          "success": "Database removed from the workspace successfully"
         }
       },
       "member": {
@@ -699,7 +768,7 @@
           "success": "Member added to the workspace successfully"
         },
         "update": {
-          "success": "Member permissions updated successfully"
+          "success": "Member updated successfully"
         },
         "remove": {
           "confirm": "Remove the member {{ .Id }} from the workspace?",
@@ -707,7 +776,8 @@
         },
         "invite_code": {
           "success": "Your invite code (single-use, valid for 5 minutes):"
-        }
+        },
+        "invalid_expires": "Invalid value for --expires: {{ .Value }}. Use a date such as 2026-12-31 or an RFC 3339 time such as 2026-12-31T18:00:00Z."
       }
     },
     "auth": {
@@ -746,6 +816,7 @@
         "logged": {
           "plan": "You are currently logged in as {{.User.Name}} on the {{ .User.Plan }} plan.",
           "remaining": "You have {{ if lt .User.PlanRemaining 1 }}a few hours{{ else if eq .User.PlanRemaining 1 }}1 day{{ else }}{{ .User.PlanRemaining }} days{{ end }} left before your plan expires.",
+          "due_day": "Your plan is due on day {{ .Day }} of each month.",
           "expired": "Your plan has expired or you do not have an active plan; get a plan at {{ .Link }}."
         },
         "key": {
@@ -808,6 +879,29 @@
       "package_deb": "This CLI was installed from a .deb package. Download the new one at {{ .Link }} and install it with: sudo apt install ./<file>.deb",
       "package_rpm": "This CLI was installed from an .rpm package. Download the new one at {{ .Link }} and install it with: sudo dnf install ./<file>.rpm"
     },
+    "uninstall": {
+      "will_remove": "This removes:",
+      "confirm": "Uninstall the Square Cloud CLI?",
+      "removed": "Removed: {{ .Item }}",
+      "failed": "Couldn't remove {{ .Item }}: {{ .Error }}. Fix that and run squarecloud uninstall again.",
+      "sudo": "Couldn't delete {{ .Path }}: you can't write to its folder (older install scripts put the CLI in /usr/local/bin). Delete it with: sudo rm {{ .Path }}",
+      "nothing": "Nothing to remove.",
+      "binary_pending": "Windows deletes the file as soon as this command ends: it can't delete a program while it runs.",
+      "item": {
+        "explorer": "\"Send to Square Cloud\" from the Explorer menu",
+        "keys": "the API keys saved in the keychain (profiles: {{ .Profiles }})",
+        "config": "{{ .Path }} (settings and profiles)",
+        "path": "{{ .Dir }} from your user PATH"
+      },
+      "todo": {
+        "header": "Left for you to do:",
+        "npm": "This CLI was installed with npm. Remove it with: npm uninstall -g @squarecloud/cli",
+        "deb": "This CLI was installed from a .deb package. Remove it with: sudo apt remove squarecloud",
+        "rpm": "This CLI was installed from an .rpm package. Remove it with: sudo dnf remove squarecloud",
+        "dev": "{{ .Path }} is a development build (go run, or go build without a version), which uninstall doesn't delete. If you built it yourself, delete it by hand.",
+        "terminal": "Open a new terminal: the ones already open still have {{ .Dir }} in their PATH."
+      }
+    },
     "blob": {
       "list": {
         "empty": "No files found."
@@ -829,7 +923,10 @@
       },
       "stats": {
         "objects": "Files: {{ .Count }}",
-        "storage": "Storage: {{ .Used }} used of the {{ .Included }} in your plan"
+        "storage": "Storage: {{ .Used }} used of the {{ .Included }} in your plan",
+        "storage_overage": "Storage: {{ .Used }} used of up to {{ .Limit }} ({{ .Included }} in your plan, plus overage)",
+        "overage_suspended": "Overage is paused because an overage invoice is unpaid. Uploads stop at the storage in your plan until it's paid.",
+        "downloads": "Downloads today: {{ .Bytes }}{{ if .LimitBytes }} of {{ .LimitBytes }}{{ end }} · {{ .Count }} of {{ .LimitCount }} · resets at {{ .Resets }}"
       }
     },
     "integration": {

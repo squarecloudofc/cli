@@ -38,8 +38,8 @@ func TestInstalledWithNPM(t *testing.T) {
 		"/home/me/.local/bin/squarecloud":                                                   false,
 		`C:\Users\me\AppData\Local\squarecloud\bin\squarecloud.exe`:                         false,
 	} {
-		if got := InstalledWithNPM(exe); got != want {
-			t.Errorf("InstalledWithNPM(%s) = %v, want %v", exe, got, want)
+		if got := installedWithNPM(exe); got != want {
+			t.Errorf("installedWithNPM(%s) = %v, want %v", exe, got, want)
 		}
 	}
 }
@@ -199,7 +199,7 @@ func TestPackagedBy(t *testing.T) {
 	dpkgList = list
 	t.Cleanup(func() { dpkgList = old })
 
-	if got := PackagedBy("/usr/bin/squarecloud"); got != "rpm" {
+	if got := packagedBy("/usr/bin/squarecloud"); got != "rpm" {
 		t.Errorf("/usr/bin without a dpkg list = %q, want rpm", got)
 	}
 	if err := os.WriteFile(list, nil, 0644); err != nil {
@@ -211,8 +211,30 @@ func TestPackagedBy(t *testing.T) {
 		"/home/me/.local/bin/squarecloud":                           "",
 		`C:\Users\me\AppData\Local\squarecloud\bin\squarecloud.exe`: "",
 	} {
-		if got := PackagedBy(exe); got != want {
-			t.Errorf("PackagedBy(%s) = %q, want %q", exe, got, want)
+		if got := packagedBy(exe); got != want {
+			t.Errorf("packagedBy(%s) = %q, want %q", exe, got, want)
+		}
+	}
+}
+
+func TestInstallMethod(t *testing.T) {
+	old := dpkgList
+	dpkgList = filepath.Join(t.TempDir(), "missing.list") // no dpkg: /usr/bin is an .rpm
+	t.Cleanup(func() { dpkgList = old })
+
+	for _, c := range []struct{ exe, version, want string }{
+		{"/home/me/.local/bin/squarecloud", "v3.2.0", ""},
+		{"/usr/local/bin/squarecloud", "v3.2.0", ""},
+		{`C:\Users\me\AppData\Local\squarecloud\bin\squarecloud.exe`, "v3.2.0", ""},
+		{"/usr/bin/squarecloud", "v3.2.0", "rpm"},
+		{"/usr/lib/node_modules/@squarecloud/cli/bin/squarecloud", "v3.2.0", "npm"},
+		{`C:\Users\me\AppData\Roaming\npm\node_modules\@squarecloud\cli\bin\squarecloud.exe`, "v3.2.0", "npm"},
+		{"/tmp/go-build123456/b001/exe/squarecloud", "development", "dev"},
+		{`C:\Users\me\AppData\Local\Temp\go-build123456\b001\exe\squarecloud.exe`, "v3.2.0", "dev"},
+		{"/home/me/.squarecloud/bin/squarecloud", "development", "dev"}, // go build, no -ldflags
+	} {
+		if got := InstallMethod(c.exe, c.version); got != c.want {
+			t.Errorf("InstallMethod(%s, %s) = %q, want %q", c.exe, c.version, got, c.want)
 		}
 	}
 }

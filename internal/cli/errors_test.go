@@ -41,6 +41,13 @@ func TestPrintError(t *testing.T) {
 		{&squarecloud.APIError{Status: 503, Code: squarecloud.CodeSnapshotsUnavailable}, en.T("errors.api.snapshots_unavailable")},
 		{&squarecloud.APIError{Status: 503, Code: squarecloud.CodeClusterMaintenanceTryLater}, en.T("errors.api.cluster_maintenance")},
 		{&squarecloud.APIError{Status: 403, Code: squarecloud.CodeMissingScope}, en.T("errors.api.missing_scope")},
+		// A daily limit is a 429, but waiting a moment does not lift it.
+		{&squarecloud.APIError{Status: 429, Code: squarecloud.CodeDailyRestoresLimitReached}, en.T("errors.api.daily_restores_limit")},
+		{&squarecloud.APIError{Status: 429, Code: squarecloud.CodeDailySnapshotsLimitReached}, en.T("errors.api.daily_snapshots_limit")},
+		// Blob without a plan is a 401, but signing in again does not help.
+		{&squarecloud.APIError{Status: 401, Code: squarecloud.CodePermissionDenied}, en.T("errors.api.blob_no_plan")},
+		{&squarecloud.APIError{Status: 403, Code: squarecloud.CodePermissionDenied}, "PERMISSION_DENIED"},
+		{&squarecloud.APIError{Status: 403, Code: "STORAGE_QUOTA_EXCEEDED"}, en.T("errors.api.storage_quota_exceeded")},
 	}
 
 	for _, c := range cases {

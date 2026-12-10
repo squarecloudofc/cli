@@ -49,9 +49,9 @@ nfpms:
     homepage: https://squarecloud.app
     maintainer: Square Cloud <support@squarecloud.app>
     description: A command line application to manage your Square Cloud applications, databases and workspaces.
-    license: AGPL-3.0
+    license: AGPL-3.0-only
     formats: [deb, rpm]
-    # upgrade tells a packaged copy by this path (updater.PackagedBy).
+    # upgrade tells a packaged copy by this path (updater.InstallMethod).
     bindir: /usr/bin
     contents:
       - src: bin/completions/completions-bash.bash

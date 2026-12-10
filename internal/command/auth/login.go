@@ -14,7 +14,8 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/cmdutil"
@@ -22,7 +23,6 @@ import (
 	"github.com/squarecloudofc/cli/internal/deviceauth"
 	"github.com/squarecloudofc/cli/internal/ui"
 	"github.com/squarecloudofc/sdk-api-go/v4"
-	"golang.org/x/term"
 )
 
 func NewLoginCommand(squareCli cli.SquareCLI) *cobra.Command {
@@ -55,7 +55,7 @@ func NewLoginCommand(squareCli cli.SquareCLI) *cobra.Command {
 				return errors.New(squareCli.I18n().T("commands.auth.login.ci", map[string]any{"Link": "https://squarecloud.app/account/security"}))
 			}
 
-			if f, ok := squareCli.In().(*os.File); !ok || !term.IsTerminal(int(f.Fd())) {
+			if f, ok := squareCli.In().(*os.File); !ok || !term.IsTerminal(f.Fd()) {
 				return errors.New(squareCli.I18n().T("commands.auth.login.no_tty"))
 			}
 

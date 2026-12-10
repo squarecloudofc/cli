@@ -7,8 +7,6 @@ import (
 	"os"
 	"slices"
 	"strings"
-
-	"github.com/Xuanwo/go-locale"
 )
 
 var SupportedLanguages = []string{"en", "pt", "es", "zh", "de", "fr", "it", "ja"}
@@ -44,37 +42,63 @@ func init() {
 }
 
 // DetectSystemLanguage picks the language of the CLI's messages: the locale
-// variables when set, else the OS display language. On Windows go-locale
-// would fall back to the regional format, which only says how dates and
-// numbers look: English Windows with Brazilian formats is still English.
+// variables when set (LANGUAGE is a gettext list such as "pt_BR:en"), else
+// the OS display language (systemLanguages). Not the Windows regional
+// format, which only says how dates and numbers look: English Windows with
+// Brazilian formats is still English.
 func DetectSystemLanguage() string {
-	for _, env := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"} {
-		if os.Getenv(env) != "" {
-			return detectViaLocale()
+	if v := os.Getenv("LANGUAGE"); v != "" {
+		return matchLanguage(strings.Split(v, ":"))
+	}
+	for _, env := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := os.Getenv(env); v != "" {
+			return matchLanguage([]string{v})
 		}
 	}
-	if langs := uiLanguages(); len(langs) > 0 {
-		return matchLanguage(langs)
-	}
-	return detectViaLocale()
-}
-
-func detectViaLocale() string {
-	tag, err := locale.Detect()
-	if err != nil {
-		return "en"
-	}
-	return matchLanguage([]string{tag.String()})
+	return matchLanguage(systemLanguages())
 }
 
 // matchLanguage returns the first supported language among tags such as
-// "pt-BR" or "zh-Hans-CN", in the user's order of preference.
+// "pt-BR", "zh-Hans-CN" or "de_DE.UTF-8@euro", in the user's order of
+// preference.
 func matchLanguage(tags []string) string {
 	for _, tag := range tags {
-		base, _, _ := strings.Cut(strings.ReplaceAll(tag, "_", "-"), "-")
-		if slices.Contains(SupportedLanguages, strings.ToLower(base)) {
-			return strings.ToLower(base)
+		base := strings.ToLower(tag)
+		if i := strings.IndexAny(base, "-_.@"); i >= 0 {
+			base = base[:i]
+		}
+		if slices.Contains(SupportedLanguages, base) {
+			return base
 		}
 	}
 	return "en"
+}
+
+// parseAppleLanguages reads `defaults read -g AppleLanguages`, a list such as
+// `(\n    en,\n    "pt-BR"\n)`.
+func parseAppleLanguages(out string) []string {
+	var langs []string
+	for _, line := range strings.Split(out, "\n") {
+		if lang := strings.Trim(line, " \t\r\",()"); lang != "" {
+			langs = append(langs, lang)
+		}
+	}
+	return langs
+}
+
+// parseLocaleConf returns the locale a locale.conf sets for messages: its
+// LC_ALL, LC_MESSAGES or LANG line, in that order, as the variables go.
+func parseLocaleConf(content string) string {
+	values := map[string]string{}
+	for _, line := range strings.Split(content, "\n") {
+		if key, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+			values[key] = strings.Trim(value, `"`)
+		}
+	}
+	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if values[key] != "" {
+			return values[key]
+		}
+	}
+	return ""
 }

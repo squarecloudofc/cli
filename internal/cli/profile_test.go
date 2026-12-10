@@ -6,10 +6,10 @@ import (
 
 	"github.com/squarecloudofc/cli/i18n"
 	"github.com/squarecloudofc/cli/internal/config"
-	"github.com/zalando/go-keyring"
+	"github.com/squarecloudofc/cli/internal/keyring"
 )
 
-// TestMain swaps the OS keychain for go-keyring's in-memory fake: no test
+// TestMain swaps the OS keychain for an in-memory fake: no test
 // may read or write the real one.
 func TestMain(m *testing.M) {
 	keyring.MockInit()

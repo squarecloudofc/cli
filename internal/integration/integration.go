@@ -28,6 +28,7 @@ type Registry interface {
 	SetString(key, name, data string) error
 	// DeleteKey removes a key without subkeys; nil when it does not exist.
 	DeleteKey(key string) error
+	HasKey(key string) bool
 }
 
 // Values are what Install writes for the binary at exe, label being the
@@ -64,6 +65,16 @@ func Install(r Registry, values []Value) error {
 	return nil
 }
 
+// Installed reports whether any key Install creates is there.
+func Installed(r Registry) bool {
+	for _, key := range Keys() {
+		if r.HasKey(key) {
+			return true
+		}
+	}
+	return false
+}
+
 // Uninstall deletes every key, going on past a failure; it reports the
 // first one.
 func Uninstall(r Registry) error {
@@ -89,13 +100,19 @@ $t.Item(0).AppendChild($x.CreateTextNode($env:SQ_TOAST_TITLE)) | Out-Null
 $t.Item(1).AppendChild($x.CreateTextNode($env:SQ_TOAST_BODY)) | Out-Null
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('` + AppID + `').Show([Windows.UI.Notifications.ToastNotification]::new($x))`
 
-// toastCommand is the -EncodedCommand (base64 UTF-16LE) of toastScript and
-// the environment entries that carry the texts.
+// toastCommand is the -EncodedCommand of toastScript and the environment
+// entries that carry the texts.
 func toastCommand(title, message string) (encoded string, env []string) {
-	units := utf16.Encode([]rune(toastScript))
+	return EncodeCommand(toastScript), []string{"SQ_TOAST_TITLE=" + title, "SQ_TOAST_BODY=" + message}
+}
+
+// EncodeCommand is script as powershell.exe -EncodedCommand takes it: the
+// base64 of its UTF-16LE text, which no quoting rule can split.
+func EncodeCommand(script string) string {
+	units := utf16.Encode([]rune(script))
 	raw := make([]byte, 2*len(units))
 	for i, u := range units {
 		raw[2*i], raw[2*i+1] = byte(u), byte(u>>8)
 	}
-	return base64.StdEncoding.EncodeToString(raw), []string{"SQ_TOAST_TITLE=" + title, "SQ_TOAST_BODY=" + message}
+	return base64.StdEncoding.EncodeToString(raw)
 }

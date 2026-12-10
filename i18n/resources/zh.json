@@ -14,11 +14,18 @@
       "env_busy": "环境变量正在被另一个请求修改。请稍后再试。",
       "snapshots_unavailable": "快照暂时不可用。请约 30 秒后再试。",
       "cluster_maintenance": "托管此资源的服务器正在维护。请几分钟后再试。",
-      "missing_scope": "你的 API 密钥缺少此命令所需的权限。请运行 squarecloud auth login，获取具有该权限的新密钥。"
+      "daily_restores_limit": "您已达到套餐每日快照恢复次数上限（应用和数据库合并计算）。现在重试也无济于事，请稍后再试。",
+      "daily_snapshots_limit": "您已达到套餐每日快照次数上限。现在重试也无济于事，请稍后再试。",
+      "missing_scope": "你的 API 密钥缺少此命令所需的权限。请运行 squarecloud auth login，获取具有该权限的新密钥。",
+      "blob_no_plan": "Square Cloud Blob 需要有效套餐。请在 https://squarecloud.app/pricing 选择套餐后再试。",
+      "storage_quota_exceeded": "您的 Blob 存储空间已满。请删除不再需要的文件，或在控制台中开启超额用量以存储更多内容。"
     },
     "confirm": {
       "no_tty": "无法请求确认：当前不是交互式终端。请加上 --yes (-y) 重新运行该命令以确认，或在终端中运行。",
       "declined": "已取消，未做任何更改。使用 --yes (-y) 可跳过此确认。"
+    },
+    "select": {
+      "no_tty": "无法显示选择列表：当前不是交互式终端。请在命令中指定 ID（--help 会说明指定位置），或在终端中运行。"
     },
     "config": {
       "no_dir": "找不到用于保存 CLI 配置的文件夹：请设置 HOME（Windows 上为 APPDATA）以保存登录信息，或使用 SQUARECLOUD_API_KEY。",
@@ -176,6 +183,9 @@
           },
           "purge_cache": {
             "short": "清除您应用的全部边缘缓存"
+          },
+          "outbound": {
+            "short": "查看您的应用在过去 15 分钟内连接过的主机"
           }
         }
       },
@@ -269,7 +279,7 @@
           "short": "创建新工作区"
         },
         "info": {
-          "short": "查看工作区的成员和应用"
+          "short": "查看工作区的成员、应用和数据库"
         },
         "delete": {
           "short": "删除工作区"
@@ -277,15 +287,29 @@
         "leave": {
           "short": "离开工作区"
         },
+        "update": {
+          "short": "重命名工作区或更改其图标"
+        },
         "app": {
           "root": {
             "short": "与工作区共享应用"
           },
           "add": {
-            "short": "与工作区共享一个应用"
+            "short": "与工作区共享一个或多个应用（一次最多 20 个）"
           },
           "remove": {
             "short": "从工作区移除应用"
+          }
+        },
+        "database": {
+          "root": {
+            "short": "与工作区共享数据库"
+          },
+          "add": {
+            "short": "与工作区共享一个或多个数据库（一次最多 20 个）"
+          },
+          "remove": {
+            "short": "停止与工作区共享数据库"
           }
         },
         "member": {
@@ -296,7 +320,7 @@
             "short": "通过邀请代码添加成员"
           },
           "update": {
-            "short": "更改成员的权限组"
+            "short": "更改成员的权限组、访问期限或通知"
           },
           "remove": {
             "short": "从工作区移除成员"
@@ -311,6 +335,9 @@
       },
       "upgrade": {
         "short": "将 CLI 更新到最新版本"
+      },
+      "uninstall": {
+        "short": "从这台计算机移除 CLI、其设置和已保存的 API 密钥"
       },
       "blob": {
         "root": {
@@ -354,6 +381,7 @@
       "path": "应用内的目标文件夹",
       "status_all_apps": "显示所有应用的状态",
       "status_all_databases": "显示所有数据库的状态",
+      "status_workspace": "显示此工作区中共享的数据库的状态",
       "raw": "以 JSON 输出原始数值统计",
       "from_file": "从 .env 格式的文件读取变量",
       "remove_all_envs": "移除所有环境变量",
@@ -384,7 +412,15 @@
       "profile": "使用此配置文件下保存的登录信息（默认：SQUARECLOUD_PROFILE，或 default）",
       "blob_name": "对象名称，不含扩展名（默认：文件名）",
       "blob_private": "将文件存储为私有，只能通过临时链接访问",
-      "dry_run": "显示将要更改的内容，但不做任何更改"
+      "dry_run": "显示将要更改的内容，但不做任何更改",
+      "keep_config": "保留设置和密钥链中保存的 API 密钥",
+      "workspace_name": "新的工作区名称（1-32 个字符）",
+      "workspace_icon": "图标名称，例如 rocket、code 或 database（需与 --color 一起使用）",
+      "workspace_color": "图标颜色：blue、violet、pink、red、orange、amber、green 或 teal",
+      "workspace_no_icon": "移除图标",
+      "member_expires": "访问结束时间：日期（YYYY-MM-DD，即当天开始时）或 RFC 3339 格式的时间，最多 365 天后",
+      "member_no_expiry": "移除访问期限",
+      "member_alerts": "开启或关闭该成员的工作区通知（--alerts=false 表示关闭）"
     },
     "help": {
       "flag": "显示此命令的帮助",
@@ -518,7 +554,16 @@
       "network": {
         "invalid_time": "{{ .Flag }} 的值无效：{{ .Value }}。请使用 RFC 3339 格式的时间，例如 2026-01-02T15:04:05Z。",
         "dns": {
-          "empty": "没有 DNS 记录。请先配置自定义域名。"
+          "empty": "没有 DNS 记录。请先配置自定义域名。",
+          "optional": "在您自己的代理提供 HTTPS 期间为可选",
+          "fallback": "可替代 SSL TXT 记录；切勿同时创建两者",
+          "observed": {
+            "match": "已发布；几分钟内完成验证",
+            "mismatch": "该名称下发布了其他值；请替换它",
+            "absent": "尚未发布"
+          },
+          "ready": "域名已就绪：所有必需的记录均已生效。",
+          "pending": "仍待生效的必需记录：{{ .Count }} 条"
         },
         "domain": {
           "success": "自定义域名 {{ .Domain }} 已成功配置",
@@ -540,6 +585,10 @@
         "purge_cache": {
           "confirm": "要清除 {{ .Appid }} 的全部边缘缓存吗？",
           "success": "边缘缓存已成功清除"
+        },
+        "outbound": {
+          "empty": "过去 15 分钟内没有出站连接。",
+          "other": "其他主机：{{ .Hosts }} 个（{{ .Connections }} 个连接）"
         }
       }
     },
@@ -552,7 +601,8 @@
         "password_warning": "请立即保存密码。它只会显示一次，且无法找回。"
       },
       "update": {
-        "success": "数据库已成功更新"
+        "success": "数据库已成功更新",
+        "restart": "更改内存会重启 PostgreSQL、MySQL 和 Redis 数据库，并断开其现有连接。MongoDB 无需重启即可调整。"
       },
       "delete": {
         "confirm": "要删除数据库 {{ .Id }} 吗？此操作不可撤销",
@@ -605,6 +655,7 @@
         "logged": {
           "plan": "您目前以 {{.User.Name}} 身份登录，使用的是 {{ .User.Plan }} 套餐。",
           "remaining": "距离您的套餐到期还剩{{ if lt .User.PlanRemaining 1 }}几个小时{{ else }} {{ .User.PlanRemaining }} 天{{ end }}。",
+          "due_day": "您的套餐每月 {{ .Day }} 日到期。",
           "expired": "您的套餐已过期或您没有有效套餐，请在 {{ .Link }} 获取套餐。"
         },
         "key": {
@@ -657,7 +708,8 @@
       },
       "info": {
         "members": "成员：",
-        "applications": "应用："
+        "applications": "应用：",
+        "databases": "数据库："
       },
       "delete": {
         "confirm": "要删除工作区 {{ .Id }} 吗？此操作不可撤销",
@@ -667,12 +719,23 @@
         "confirm": "要离开工作区 {{ .Id }} 吗？",
         "success": "您已成功离开该工作区"
       },
+      "update": {
+        "success": "工作区已成功更新"
+      },
       "app": {
         "add": {
-          "success": "已成功与工作区共享应用"
+          "success": "已成功与工作区共享{{ if eq .Count 1 }}应用{{ else }} {{ .Count }} 个应用{{ end }}"
         },
         "remove": {
           "success": "已成功从工作区移除应用"
+        }
+      },
+      "database": {
+        "add": {
+          "success": "已成功与工作区共享{{ if eq .Count 1 }}数据库{{ else }} {{ .Count }} 个数据库{{ end }}"
+        },
+        "remove": {
+          "success": "已成功停止与工作区共享数据库"
         }
       },
       "member": {
@@ -680,7 +743,7 @@
           "success": "已成功将成员添加到工作区"
         },
         "update": {
-          "success": "成员权限已成功更新"
+          "success": "成员已成功更新"
         },
         "remove": {
           "confirm": "要从工作区移除成员 {{ .Id }} 吗？",
@@ -688,7 +751,8 @@
         },
         "invite_code": {
           "success": "您的邀请代码（一次性，5 分钟内有效）："
-        }
+        },
+        "invalid_expires": "--expires 的值无效：{{ .Value }}。请使用 2026-12-31 这样的日期，或 2026-12-31T18:00:00Z 这样的 RFC 3339 格式时间。"
       }
     },
     "signal": {
@@ -736,6 +800,29 @@
       "package_deb": "此 CLI 是通过 .deb 软件包安装的。请从 {{ .Link }} 下载新的软件包，并使用以下命令安装：sudo apt install ./<文件>.deb",
       "package_rpm": "此 CLI 是通过 .rpm 软件包安装的。请从 {{ .Link }} 下载新的软件包，并使用以下命令安装：sudo dnf install ./<文件>.rpm"
     },
+    "uninstall": {
+      "will_remove": "将移除以下内容：",
+      "confirm": "要卸载 Square Cloud CLI 吗？",
+      "removed": "已移除：{{ .Item }}",
+      "failed": "无法移除 {{ .Item }}：{{ .Error }}。请解决该问题后再次运行 squarecloud uninstall。",
+      "sudo": "无法删除 {{ .Path }}：你没有其所在文件夹的写入权限（旧版安装脚本使用 /usr/local/bin）。请使用以下命令删除：sudo rm {{ .Path }}",
+      "nothing": "没有需要移除的内容。",
+      "binary_pending": "Windows 无法删除正在运行的程序，因此该文件会在此命令结束后立即删除。",
+      "item": {
+        "explorer": "资源管理器菜单中的“发送到 Square Cloud”",
+        "keys": "密钥链中保存的 API 密钥（配置文件：{{ .Profiles }}）",
+        "config": "{{ .Path }}（设置和配置文件）",
+        "path": "用户 PATH 中的 {{ .Dir }}"
+      },
+      "todo": {
+        "header": "还需要你完成：",
+        "npm": "此 CLI 是通过 npm 安装的。请使用以下命令移除：npm uninstall -g @squarecloud/cli",
+        "deb": "此 CLI 是通过 .deb 软件包安装的。请使用以下命令移除：sudo apt remove squarecloud",
+        "rpm": "此 CLI 是通过 .rpm 软件包安装的。请使用以下命令移除：sudo dnf remove squarecloud",
+        "dev": "{{ .Path }} 是开发版本（go run，或未指定版本的 go build），uninstall 不会删除它。如果是你自己构建的，请手动删除。",
+        "terminal": "请打开一个新终端：已打开的终端的 PATH 中仍包含 {{ .Dir }}。"
+      }
+    },
     "blob": {
       "list": {
         "empty": "未找到文件。"
@@ -757,7 +844,10 @@
       },
       "stats": {
         "objects": "文件数：{{ .Count }}",
-        "storage": "存储空间：已使用 {{ .Used }}，套餐包含 {{ .Included }}"
+        "storage": "存储空间：已使用 {{ .Used }}，套餐包含 {{ .Included }}",
+        "storage_overage": "存储空间：已使用 {{ .Used }}，上限 {{ .Limit }}（套餐包含 {{ .Included }}，另加超额用量）",
+        "overage_suspended": "由于有一张超额用量账单尚未支付，超额用量已暂停。付清之前，上传将以套餐包含的存储空间为上限。",
+        "downloads": "今日下载：{{ .Bytes }}{{ if .LimitBytes }} / {{ .LimitBytes }}{{ end }}，{{ .Count }} / {{ .LimitCount }} 次（{{ .Resets }} 重置）"
       }
     },
     "integration": {
@@ -795,12 +885,14 @@
       "app_id": "应用 ID",
       "app_name": "应用名称",
       "apps": "应用数",
+      "databases": "数据库数",
       "db_id": "数据库 ID",
       "workspace_id": "工作区 ID",
       "member_id": "成员 ID",
       "members": "成员数",
       "group": "权限组",
       "joined": "加入时间",
+      "expires": "到期时间",
       "created": "创建时间",
       "modified": "修改时间",
       "last_update": "最后更新时间",
@@ -826,7 +918,11 @@
       "errors": "错误数",
       "disk_io": "磁盘 I/O",
       "storage": "存储",
-      "url": "URL"
+      "url": "URL",
+      "note": "备注",
+      "connections": "连接数",
+      "platform": "平台",
+      "last_seen": "最后连接"
     },
     "field": {
       "id": "ID：",
@@ -838,6 +934,7 @@
       "port": "端口：",
       "cluster": "集群：",
       "owner": "所有者：",
+      "icon": "图标：",
       "domain": "域名：",
       "custom_domain": "自定义域名：",
       "created_at": "创建时间：",

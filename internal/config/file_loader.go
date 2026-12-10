@@ -2,9 +2,13 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
+
+	"github.com/squarecloudofc/cli/internal/keyring"
 )
 
 // DefaultProfile is the login used without --profile or SQUARECLOUD_PROFILE.
@@ -52,4 +56,47 @@ func Load(profile string) (*Config, error) {
 	defer file.Close()
 
 	return configFile, configFile.LoadFromReader(file)
+}
+
+// KeychainProfiles lists the profiles whose API key is in the keychain: the
+// default one and each profiles/<name>.json.
+func KeychainProfiles() []string {
+	profiles := []string{DefaultProfile}
+	if dir := ConfigDir(); dir != "" {
+		files, _ := filepath.Glob(filepath.Join(dir, "profiles", "*.json"))
+		for _, f := range files {
+			if name := strings.TrimSuffix(filepath.Base(f), ".json"); name != DefaultProfile && profileName.MatchString(name) {
+				profiles = append(profiles, name)
+			}
+		}
+	}
+
+	var saved []string
+	for _, p := range profiles {
+		if key, err := keyring.Get(KeychainService, p); err == nil && key != "" {
+			saved = append(saved, p)
+		}
+	}
+	return saved
+}
+
+// DeleteKey removes the API key of profile from the keychain; nil when it
+// was not there.
+func DeleteKey(profile string) error {
+	if err := keyring.Delete(KeychainService, profile); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+		return err
+	}
+	return nil
+}
+
+// RemoveDir deletes the config folder (ConfigDir) with everything in it:
+// every profile, keys saved in the file, the update check cache. It refuses
+// an empty, relative or root path, which only a broken HOME, APPDATA or
+// XDG_CONFIG_HOME gives.
+func RemoveDir() error {
+	dir := ConfigDir()
+	if dir == "" || !filepath.IsAbs(dir) || filepath.Dir(dir) == dir {
+		return fmt.Errorf("refusing to delete %q as the config folder", dir)
+	}
+	return os.RemoveAll(dir)
 }

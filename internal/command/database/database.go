@@ -114,7 +114,7 @@ func newInfoCommand(squareCli cli.SquareCLI) *cobra.Command {
 				{t.T("ui.field.name"), db.Name},
 				{t.T("ui.field.type"), string(db.Type)},
 				{t.T("ui.field.memory"), strconv.Itoa(db.RAM) + "MB"},
-				{t.T("ui.field.port"), strconv.Itoa(db.Port)},
+				{t.T("ui.field.port"), port(db.Port)},
 				{t.T("ui.field.cluster"), db.Cluster},
 				{t.T("ui.field.owner"), db.Owner},
 				{t.T("ui.field.created_at"), db.CreatedAt.Format(time.DateTime)},
@@ -154,6 +154,9 @@ func newUpdateCommand(squareCli cli.SquareCLI) *cobra.Command {
 			}
 
 			fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, squareCli.I18n().T("commands.database.update.success"))
+			if memory != 0 {
+				fmt.Fprintln(squareCli.Out(), ui.TextYellow.SetString(squareCli.I18n().T("commands.database.update.restart")))
+			}
 			return nil
 		},
 	}
@@ -245,6 +248,7 @@ func newStopCommand(squareCli cli.SquareCLI) *cobra.Command {
 func newStatusCommand(squareCli cli.SquareCLI) *cobra.Command {
 	var all bool
 	var raw bool
+	var workspaceID string
 
 	cmd := &cobra.Command{
 		Use:         "status [db id]",
@@ -254,8 +258,8 @@ func newStatusCommand(squareCli cli.SquareCLI) *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api := squareCli.API()
 
-			if all {
-				list, err := api.Databases.StatusAll(cmd.Context())
+			if all || workspaceID != "" {
+				list, err := api.Databases.StatusAllIn(cmd.Context(), workspaceID)
 				if err != nil {
 					return err
 				}
@@ -312,6 +316,7 @@ func newStatusCommand(squareCli cli.SquareCLI) *cobra.Command {
 
 	cmd.Flags().BoolVar(&all, "all", false, squareCli.I18n().T("metadata.flags.status_all_databases"))
 	cmd.Flags().BoolVar(&raw, "raw", false, squareCli.I18n().T("metadata.flags.raw"))
+	cmd.Flags().StringVar(&workspaceID, "workspace", "", squareCli.I18n().T("metadata.flags.status_workspace"))
 	return cmd
 }
 
@@ -414,4 +419,13 @@ func newCredentialsCommand(squareCli cli.SquareCLI) *cobra.Command {
 
 	cmd.AddCommand(certificate, reset)
 	return cmd
+}
+
+// port is "-", as every missing value, for 0: the API leaves the port out
+// for a workspace member with the View or Manager role.
+func port(p int) string {
+	if p == 0 {
+		return "-"
+	}
+	return strconv.Itoa(p)
 }

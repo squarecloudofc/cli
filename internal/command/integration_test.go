@@ -21,6 +21,8 @@ func (f fakeRegistry) SetString(key, name, data string) error {
 
 func (f fakeRegistry) DeleteKey(key string) error { delete(f, key); return nil }
 
+func (f fakeRegistry) HasKey(key string) bool { _, ok := f[key]; return ok }
+
 func runIntegration(t *testing.T, reg integration.Registry, args ...string) (*fakeCLI, error) {
 	t.Helper()
 	old := integration.System

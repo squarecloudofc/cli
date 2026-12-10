@@ -14,11 +14,18 @@
       "env_busy": "Hay otro cambio en curso en las variables de entorno. Inténtalo de nuevo en un momento.",
       "snapshots_unavailable": "Los snapshots no están disponibles en este momento. Inténtalo de nuevo en unos 30 segundos.",
       "cluster_maintenance": "El servidor que aloja este recurso está en mantenimiento. Inténtalo de nuevo en unos minutos.",
-      "missing_scope": "Tu clave de API no tiene el permiso que necesita este comando. Ejecuta squarecloud auth login para obtener una clave nueva que lo tenga."
+      "daily_restores_limit": "Alcanzaste el límite diario de restauraciones de snapshot de tu plan (las aplicaciones y las bases de datos cuentan juntas). Reintentar ahora no servirá: inténtalo más tarde.",
+      "daily_snapshots_limit": "Alcanzaste el límite diario de snapshots de tu plan. Reintentar ahora no servirá: inténtalo más tarde.",
+      "missing_scope": "Tu clave de API no tiene el permiso que necesita este comando. Ejecuta squarecloud auth login para obtener una clave nueva que lo tenga.",
+      "blob_no_plan": "Square Cloud Blob necesita un plan activo. Elige uno en https://squarecloud.app/pricing e inténtalo de nuevo.",
+      "storage_quota_exceeded": "Tu almacenamiento de Blob está lleno. Elimina los archivos que ya no necesites o activa el excedente en el panel para guardar más."
     },
     "confirm": {
       "no_tty": "No se puede pedir confirmación: esta no es una terminal interactiva. Ejecuta el comando de nuevo con --yes (-y) para confirmar, o ejecútalo en una terminal.",
       "declined": "Cancelado. No se cambió nada. Usa --yes (-y) para omitir esta pregunta."
+    },
+    "select": {
+      "no_tty": "No se puede mostrar la lista para elegir: esta no es una terminal interactiva. Indica el ID en el comando (su --help muestra dónde), o ejecútalo en una terminal."
     },
     "config": {
       "no_dir": "No se encontró una carpeta para la configuración de la CLI: define HOME (APPDATA en Windows) para guardar el inicio de sesión, o usa SQUARECLOUD_API_KEY.",
@@ -176,6 +183,9 @@
           },
           "purge_cache": {
             "short": "Purga toda la caché del edge de tu aplicación"
+          },
+          "outbound": {
+            "short": "Consulta los hosts a los que se conectó tu aplicación en los últimos 15 minutos"
           }
         }
       },
@@ -269,7 +279,7 @@
           "short": "Crea un nuevo espacio de trabajo"
         },
         "info": {
-          "short": "Consulta los miembros y las aplicaciones de un espacio de trabajo"
+          "short": "Consulta los miembros, las aplicaciones y las bases de datos de un espacio de trabajo"
         },
         "delete": {
           "short": "Elimina un espacio de trabajo"
@@ -277,15 +287,29 @@
         "leave": {
           "short": "Sal de un espacio de trabajo"
         },
+        "update": {
+          "short": "Cambia el nombre o el icono de un espacio de trabajo"
+        },
         "app": {
           "root": {
             "short": "Comparte aplicaciones con un espacio de trabajo"
           },
           "add": {
-            "short": "Comparte una aplicación con un espacio de trabajo"
+            "short": "Comparte una o varias aplicaciones con un espacio de trabajo (hasta 20 a la vez)"
           },
           "remove": {
             "short": "Quita una aplicación de un espacio de trabajo"
+          }
+        },
+        "database": {
+          "root": {
+            "short": "Comparte bases de datos con un espacio de trabajo"
+          },
+          "add": {
+            "short": "Comparte una o varias bases de datos con un espacio de trabajo (hasta 20 a la vez)"
+          },
+          "remove": {
+            "short": "Deja de compartir una base de datos con un espacio de trabajo"
           }
         },
         "member": {
@@ -296,7 +320,7 @@
             "short": "Agrega un miembro con un código de invitación"
           },
           "update": {
-            "short": "Cambia el grupo de permisos de un miembro"
+            "short": "Cambia el grupo, la fecha límite de acceso o las alertas de un miembro"
           },
           "remove": {
             "short": "Quita a un miembro de un espacio de trabajo"
@@ -311,6 +335,9 @@
       },
       "upgrade": {
         "short": "Actualiza la CLI a la última versión"
+      },
+      "uninstall": {
+        "short": "Elimina la CLI, su configuración y las claves de API guardadas de este equipo"
       },
       "blob": {
         "root": {
@@ -354,6 +381,7 @@
       "path": "Carpeta de destino dentro de la aplicación",
       "status_all_apps": "Muestra el estado de todas las aplicaciones",
       "status_all_databases": "Muestra el estado de todas las bases de datos",
+      "status_workspace": "Muestra el estado de las bases de datos compartidas en este espacio de trabajo",
       "raw": "Muestra las estadísticas numéricas sin procesar en JSON",
       "from_file": "Lee las variables de un archivo con formato .env",
       "remove_all_envs": "Elimina todas las variables de entorno",
@@ -384,7 +412,15 @@
       "profile": "Usa el inicio de sesión guardado en este perfil (predeterminado: SQUARECLOUD_PROFILE, o default)",
       "blob_name": "Nombre del objeto, sin la extensión (predeterminado: el nombre del archivo)",
       "blob_private": "Guarda el archivo como privado, accesible solo mediante enlaces temporales",
-      "dry_run": "Muestra lo que cambiaría sin cambiar nada"
+      "dry_run": "Muestra lo que cambiaría sin cambiar nada",
+      "keep_config": "Conserva la configuración y las claves de API guardadas en el llavero",
+      "workspace_name": "Nuevo nombre del espacio de trabajo (1-32 caracteres)",
+      "workspace_icon": "Nombre del icono, como rocket, code o database (úsalo con --color)",
+      "workspace_color": "Color del icono: blue, violet, pink, red, orange, amber, green o teal",
+      "workspace_no_icon": "Quita el icono",
+      "member_expires": "Cuándo termina el acceso: una fecha (AAAA-MM-DD, al comienzo de ese día) o una hora RFC 3339, hasta 365 días en el futuro",
+      "member_no_expiry": "Quita la fecha límite de acceso",
+      "member_alerts": "Activa o desactiva las alertas del espacio de trabajo para el miembro (--alerts=false las desactiva)"
     },
     "help": {
       "flag": "Muestra la ayuda de este comando",
@@ -518,7 +554,16 @@
       "network": {
         "invalid_time": "Valor no válido para {{ .Flag }}: {{ .Value }}. Usa una hora en formato RFC 3339, como 2026-01-02T15:04:05Z.",
         "dns": {
-          "empty": "No hay registros DNS. Configura primero un dominio personalizado."
+          "empty": "No hay registros DNS. Configura primero un dominio personalizado.",
+          "optional": "opcional mientras tu propio proxy sirva HTTPS",
+          "fallback": "sustituye a los registros TXT de SSL; nunca crees ambos",
+          "observed": {
+            "match": "publicado; la validación llega en unos minutos",
+            "mismatch": "hay otro valor publicado en ese nombre; reemplázalo",
+            "absent": "aún no publicado"
+          },
+          "ready": "El dominio está listo: todos los registros obligatorios están activos.",
+          "pending": "Registros obligatorios aún pendientes: {{ .Count }}"
         },
         "domain": {
           "success": "Dominio personalizado {{ .Domain }} configurado con éxito",
@@ -540,6 +585,10 @@
         "purge_cache": {
           "confirm": "¿Purgar TODA la caché del edge de {{ .Appid }}?",
           "success": "Caché del edge purgada con éxito"
+        },
+        "outbound": {
+          "empty": "No hubo conexiones salientes en los últimos 15 minutos.",
+          "other": "Otros hosts: {{ .Hosts }} ({{ .Connections }} conexiones)"
         }
       }
     },
@@ -552,7 +601,8 @@
         "password_warning": "Guarda la contraseña ahora: solo se muestra una vez y no se puede recuperar."
       },
       "update": {
-        "success": "Base de datos actualizada con éxito"
+        "success": "Base de datos actualizada con éxito",
+        "restart": "La nueva memoria reinicia las bases de datos PostgreSQL, MySQL y Redis, lo que corta sus conexiones abiertas. MongoDB cambia de tamaño sin reiniciarse."
       },
       "delete": {
         "confirm": "¿Eliminar la base de datos {{ .Id }}? Esta acción es irreversible",
@@ -605,6 +655,7 @@
         "logged": {
           "plan": "Actualmente has iniciado sesión como {{.User.Name}} en el plan {{ .User.Plan }}.",
           "remaining": "{{ if lt .User.PlanRemaining 1 }}Te quedan algunas horas{{ else if eq .User.PlanRemaining 1 }}Te queda 1 día{{ else }}Te quedan {{ .User.PlanRemaining }} días{{ end }} antes de que tu plan expire.",
+          "due_day": "Tu plan vence el día {{ .Day }} de cada mes.",
           "expired": "Tu plan ha expirado o no tienes un plan activo; adquiere un plan en {{ .Link }}."
         },
         "key": {
@@ -657,7 +708,8 @@
       },
       "info": {
         "members": "Miembros:",
-        "applications": "Aplicaciones:"
+        "applications": "Aplicaciones:",
+        "databases": "Bases de datos:"
       },
       "delete": {
         "confirm": "¿Eliminar el espacio de trabajo {{ .Id }}? Esta acción es irreversible",
@@ -667,12 +719,23 @@
         "confirm": "¿Salir del espacio de trabajo {{ .Id }}?",
         "success": "Saliste del espacio de trabajo con éxito"
       },
+      "update": {
+        "success": "Espacio de trabajo actualizado con éxito"
+      },
       "app": {
         "add": {
-          "success": "Aplicación compartida correctamente con el espacio de trabajo"
+          "success": "{{ if eq .Count 1 }}Aplicación compartida{{ else }}{{ .Count }} aplicaciones compartidas{{ end }} correctamente con el espacio de trabajo"
         },
         "remove": {
           "success": "Aplicación quitada del espacio de trabajo con éxito"
+        }
+      },
+      "database": {
+        "add": {
+          "success": "{{ if eq .Count 1 }}Base de datos compartida{{ else }}{{ .Count }} bases de datos compartidas{{ end }} correctamente con el espacio de trabajo"
+        },
+        "remove": {
+          "success": "Base de datos quitada del espacio de trabajo con éxito"
         }
       },
       "member": {
@@ -680,7 +743,7 @@
           "success": "Miembro agregado al espacio de trabajo con éxito"
         },
         "update": {
-          "success": "Permisos del miembro actualizados con éxito"
+          "success": "Miembro actualizado con éxito"
         },
         "remove": {
           "confirm": "¿Quitar al miembro {{ .Id }} del espacio de trabajo?",
@@ -688,7 +751,8 @@
         },
         "invite_code": {
           "success": "Tu código de invitación (de un solo uso, válido durante 5 minutos):"
-        }
+        },
+        "invalid_expires": "Valor no válido para --expires: {{ .Value }}. Usa una fecha como 2026-12-31 o una hora RFC 3339 como 2026-12-31T18:00:00Z."
       }
     },
     "signal": {
@@ -736,6 +800,29 @@
       "package_deb": "Esta CLI se instaló desde un paquete .deb. Descarga el nuevo en {{ .Link }} e instálalo con: sudo apt install ./<archivo>.deb",
       "package_rpm": "Esta CLI se instaló desde un paquete .rpm. Descarga el nuevo en {{ .Link }} e instálalo con: sudo dnf install ./<archivo>.rpm"
     },
+    "uninstall": {
+      "will_remove": "Esto elimina:",
+      "confirm": "¿Desinstalar la Square Cloud CLI?",
+      "removed": "Eliminado: {{ .Item }}",
+      "failed": "No se pudo eliminar {{ .Item }}: {{ .Error }}. Corrígelo y ejecuta squarecloud uninstall de nuevo.",
+      "sudo": "No se pudo borrar {{ .Path }}: no puedes escribir en su carpeta (las versiones antiguas del script de instalación usaban /usr/local/bin). Bórralo con: sudo rm {{ .Path }}",
+      "nothing": "No hay nada que eliminar.",
+      "binary_pending": "Windows borra el archivo en cuanto termine este comando: no puede borrar un programa en ejecución.",
+      "item": {
+        "explorer": "\"Enviar a Square Cloud\" del menú del Explorador",
+        "keys": "las claves de API guardadas en el llavero (perfiles: {{ .Profiles }})",
+        "config": "{{ .Path }} (configuración y perfiles)",
+        "path": "{{ .Dir }} de tu PATH de usuario"
+      },
+      "todo": {
+        "header": "Lo que te queda por hacer:",
+        "npm": "Esta CLI se instaló con npm. Elimínala con: npm uninstall -g @squarecloud/cli",
+        "deb": "Esta CLI se instaló desde un paquete .deb. Elimínala con: sudo apt remove squarecloud",
+        "rpm": "Esta CLI se instaló desde un paquete .rpm. Elimínala con: sudo dnf remove squarecloud",
+        "dev": "{{ .Path }} es una compilación de desarrollo (go run, o go build sin versión), que uninstall no borra. Si la compilaste tú, bórrala a mano.",
+        "terminal": "Abre una nueva terminal: las que ya están abiertas todavía tienen {{ .Dir }} en su PATH."
+      }
+    },
     "blob": {
       "list": {
         "empty": "No se encontraron archivos."
@@ -757,7 +844,10 @@
       },
       "stats": {
         "objects": "Archivos: {{ .Count }}",
-        "storage": "Almacenamiento: {{ .Used }} usados de los {{ .Included }} de tu plan"
+        "storage": "Almacenamiento: {{ .Used }} usados de los {{ .Included }} de tu plan",
+        "storage_overage": "Almacenamiento: {{ .Used }} usados de hasta {{ .Limit }} ({{ .Included }} de tu plan, más el excedente)",
+        "overage_suspended": "El excedente está en pausa porque hay una factura de excedente sin pagar. Las subidas se detienen en el almacenamiento de tu plan hasta que se pague.",
+        "downloads": "Descargas de hoy: {{ .Bytes }}{{ if .LimitBytes }} de {{ .LimitBytes }}{{ end }} · {{ .Count }} de {{ .LimitCount }} · se reinicia a las {{ .Resets }}"
       }
     },
     "integration": {
@@ -795,12 +885,14 @@
       "app_id": "ID DE APLICACIÓN",
       "app_name": "NOMBRE DE APLICACIÓN",
       "apps": "APLICACIONES",
+      "databases": "BASES DE DATOS",
       "db_id": "ID DE BASE DE DATOS",
       "workspace_id": "ID DEL ESPACIO DE TRABAJO",
       "member_id": "ID DE MIEMBRO",
       "members": "MIEMBROS",
       "group": "GRUPO",
       "joined": "SE UNIÓ",
+      "expires": "VENCE",
       "created": "CREADO",
       "modified": "MODIFICADO",
       "last_update": "ÚLTIMA ACTUALIZACIÓN",
@@ -826,7 +918,11 @@
       "errors": "ERRORES",
       "disk_io": "E/S DE DISCO",
       "storage": "ALMACENAMIENTO",
-      "url": "URL"
+      "url": "URL",
+      "note": "NOTA",
+      "connections": "CONEXIONES",
+      "platform": "PLATAFORMA",
+      "last_seen": "ÚLTIMA CONEXIÓN"
     },
     "field": {
       "id": "ID:",
@@ -838,6 +934,7 @@
       "port": "Puerto:",
       "cluster": "Clúster:",
       "owner": "Propietario:",
+      "icon": "Icono:",
       "domain": "Dominio:",
       "custom_domain": "Dominio personalizado:",
       "created_at": "Creado el:",

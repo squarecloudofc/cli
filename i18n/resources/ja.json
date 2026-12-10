@@ -14,11 +14,18 @@
       "env_busy": "環境変数に対する別の変更が進行中です。しばらくしてから、もう一度お試しください。",
       "snapshots_unavailable": "スナップショットは一時的に利用できません。30 秒ほど待ってから、もう一度お試しください。",
       "cluster_maintenance": "このリソースをホストしているサーバーはメンテナンス中です。数分後にもう一度お試しください。",
-      "missing_scope": "この API キーには、このコマンドに必要な権限がありません。squarecloud auth login を実行して、その権限を持つ新しいキーを取得してください。"
+      "daily_restores_limit": "プランの 1 日あたりのスナップショット復元の上限に達しました（アプリケーションとデータベースの合計）。今すぐ再試行しても成功しません。時間をおいてから、もう一度お試しください。",
+      "daily_snapshots_limit": "プランの 1 日あたりのスナップショット作成の上限に達しました。今すぐ再試行しても成功しません。時間をおいてから、もう一度お試しください。",
+      "missing_scope": "この API キーには、このコマンドに必要な権限がありません。squarecloud auth login を実行して、その権限を持つ新しいキーを取得してください。",
+      "blob_no_plan": "Square Cloud Blob を使うには有効なプランが必要です。https://squarecloud.app/pricing でプランを選んでから、もう一度お試しください。",
+      "storage_quota_exceeded": "Blob のストレージがいっぱいです。不要なファイルを削除するか、ダッシュボードで超過利用を有効にして容量を増やしてください。"
     },
     "confirm": {
       "no_tty": "対話型のターミナルではないため、確認できません。確認するには --yes（-y）を付けてコマンドをもう一度実行するか、ターミナルで実行してください。",
       "declined": "キャンセルしました。変更は行われていません。この確認をスキップするには --yes（-y）を使用してください。"
+    },
+    "select": {
+      "no_tty": "対話型のターミナルではないため、選択リストを表示できません。コマンドに ID を指定するか（指定方法は --help を参照）、ターミナルで実行してください。"
     },
     "config": {
       "no_dir": "CLI の設定を保存するフォルダが見つかりません。ログイン情報を保存するには HOME（Windows では APPDATA）を設定するか、SQUARECLOUD_API_KEY を使用してください。",
@@ -48,12 +55,14 @@
       "app_id": "アプリ ID",
       "app_name": "アプリ名",
       "apps": "アプリ数",
+      "databases": "データベース数",
       "db_id": "データベース ID",
       "workspace_id": "ワークスペース ID",
       "member_id": "メンバー ID",
       "members": "メンバー数",
       "group": "権限グループ",
       "joined": "参加日時",
+      "expires": "有効期限",
       "created": "作成日時",
       "modified": "更新日時",
       "last_update": "最終更新",
@@ -79,7 +88,11 @@
       "errors": "エラー数",
       "disk_io": "ディスク I/O",
       "storage": "ストレージ",
-      "url": "URL"
+      "url": "URL",
+      "note": "備考",
+      "connections": "接続数",
+      "platform": "プラットフォーム",
+      "last_seen": "最終接続"
     },
     "field": {
       "id": "ID：",
@@ -91,6 +104,7 @@
       "port": "ポート：",
       "cluster": "クラスター：",
       "owner": "オーナー：",
+      "icon": "アイコン：",
       "domain": "ドメイン：",
       "custom_domain": "カスタムドメイン：",
       "created_at": "作成日時：",
@@ -256,6 +270,9 @@
           },
           "purge_cache": {
             "short": "アプリケーションのエッジキャッシュをすべてパージします"
+          },
+          "outbound": {
+            "short": "直近 15 分間にアプリケーションが接続したホストを表示します"
           }
         }
       },
@@ -324,7 +341,7 @@
           "short": "新しいワークスペースを作成します"
         },
         "info": {
-          "short": "ワークスペースのメンバーとアプリケーションを表示します"
+          "short": "ワークスペースのメンバー、アプリケーション、データベースを表示します"
         },
         "delete": {
           "short": "ワークスペースを削除します"
@@ -332,15 +349,29 @@
         "leave": {
           "short": "ワークスペースから退出します"
         },
+        "update": {
+          "short": "ワークスペースの名前やアイコンを変更します"
+        },
         "app": {
           "root": {
             "short": "ワークスペースとアプリケーションを共有します"
           },
           "add": {
-            "short": "アプリケーションをワークスペースと共有します"
+            "short": "1 つ以上のアプリケーションをワークスペースと共有します（一度に最大 20 個）"
           },
           "remove": {
             "short": "ワークスペースからアプリケーションを削除します"
+          }
+        },
+        "database": {
+          "root": {
+            "short": "ワークスペースとデータベースを共有します"
+          },
+          "add": {
+            "short": "1 つ以上のデータベースをワークスペースと共有します（一度に最大 20 個）"
+          },
+          "remove": {
+            "short": "ワークスペースとのデータベースの共有を解除します"
           }
         },
         "member": {
@@ -351,7 +382,7 @@
             "short": "招待コードでメンバーを追加します"
           },
           "update": {
-            "short": "メンバーの権限グループを変更します"
+            "short": "メンバーの権限グループ、アクセス期限、通知を変更します"
           },
           "remove": {
             "short": "ワークスペースからメンバーを削除します"
@@ -383,6 +414,9 @@
       },
       "upgrade": {
         "short": "CLI を最新のリリースに更新します"
+      },
+      "uninstall": {
+        "short": "CLI とその設定、保存された API キーをこのコンピューターから削除します"
       },
       "blob": {
         "root": {
@@ -426,6 +460,7 @@
       "path": "アプリケーション内の保存先フォルダ",
       "status_all_apps": "すべてのアプリケーションのステータスを表示します",
       "status_all_databases": "すべてのデータベースのステータスを表示します",
+      "status_workspace": "このワークスペースで共有されているデータベースのステータスを表示します",
       "raw": "数値の統計をそのまま JSON で出力します",
       "from_file": ".env 形式のファイルから変数を読み込みます",
       "remove_all_envs": "すべての環境変数を削除します",
@@ -456,7 +491,15 @@
       "profile": "このプロファイルに保存されたログインを使用します（既定値：SQUARECLOUD_PROFILE、または default）",
       "blob_name": "オブジェクト名（拡張子なし、既定値はファイル名）",
       "blob_private": "ファイルを非公開で保存します（一時リンクからのみアクセス可能）",
-      "dry_run": "何も変更せずに、変更される内容を表示します"
+      "dry_run": "何も変更せずに、変更される内容を表示します",
+      "keep_config": "設定とキーチェーンに保存された API キーを残します",
+      "workspace_name": "新しいワークスペース名（1-32 文字）",
+      "workspace_icon": "アイコン名（rocket、code、database など。--color と一緒に指定します）",
+      "workspace_color": "アイコンの色：blue、violet、pink、red、orange、amber、green、teal のいずれか",
+      "workspace_no_icon": "アイコンを削除します",
+      "member_expires": "アクセスの終了日時：日付（YYYY-MM-DD、その日の開始時刻）または RFC 3339 形式の時刻。最長 365 日先まで",
+      "member_no_expiry": "アクセス期限を解除します",
+      "member_alerts": "メンバーへのワークスペース通知をオンまたはオフにします（--alerts=false でオフ）"
     },
     "help": {
       "flag": "このコマンドのヘルプを表示します",
@@ -616,7 +659,16 @@
       "network": {
         "invalid_time": "{{ .Flag }} の値が無効です：{{ .Value }}。2026-01-02T15:04:05Z のような RFC 3339 形式の時刻を指定してください。",
         "dns": {
-          "empty": "DNS レコードがありません。先にカスタムドメインを設定してください。"
+          "empty": "DNS レコードがありません。先にカスタムドメインを設定してください。",
+          "optional": "独自のプロキシが HTTPS を提供している間は任意",
+          "fallback": "SSL 用 TXT レコードの代わり。両方は作成しないでください",
+          "observed": {
+            "match": "公開済み。数分以内に検証されます",
+            "mismatch": "別の値が公開されています。置き換えてください",
+            "absent": "まだ公開されていません"
+          },
+          "ready": "ドメインの準備ができました。必要なレコードはすべて有効です。",
+          "pending": "保留中の必須レコード：{{ .Count }} 件"
         },
         "domain": {
           "success": "カスタムドメイン {{ .Domain }} を設定しました",
@@ -638,6 +690,10 @@
         "purge_cache": {
           "confirm": "{{ .Appid }} のエッジキャッシュをすべてパージしますか？",
           "success": "エッジキャッシュをパージしました"
+        },
+        "outbound": {
+          "empty": "直近 15 分間に外部への接続はありません。",
+          "other": "その他のホスト：{{ .Hosts }} 件（接続 {{ .Connections }} 件）"
         }
       }
     },
@@ -650,7 +706,8 @@
         "password_warning": "今すぐパスワードを保存してください。表示は今回限りで、後から取得することはできません。"
       },
       "update": {
-        "success": "データベースを更新しました"
+        "success": "データベースを更新しました",
+        "restart": "メモリを変更すると PostgreSQL、MySQL、Redis のデータベースは再起動し、開いている接続は切断されます。MongoDB は再起動せずにサイズが変わります。"
       },
       "delete": {
         "confirm": "この操作は取り消せません。データベース {{ .Id }} を削除しますか？",
@@ -676,7 +733,8 @@
       },
       "info": {
         "members": "メンバー：",
-        "applications": "アプリケーション："
+        "applications": "アプリケーション：",
+        "databases": "データベース："
       },
       "delete": {
         "confirm": "この操作は取り消せません。ワークスペース {{ .Id }} を削除しますか？",
@@ -686,12 +744,23 @@
         "confirm": "ワークスペース {{ .Id }} から退出しますか？",
         "success": "ワークスペースから退出しました"
       },
+      "update": {
+        "success": "ワークスペースを更新しました"
+      },
       "app": {
         "add": {
-          "success": "アプリケーションをワークスペースと共有しました"
+          "success": "{{ if eq .Count 1 }}アプリケーション{{ else }}{{ .Count }} 個のアプリケーション{{ end }}をワークスペースと共有しました"
         },
         "remove": {
           "success": "ワークスペースからアプリケーションを削除しました"
+        }
+      },
+      "database": {
+        "add": {
+          "success": "{{ if eq .Count 1 }}データベース{{ else }}{{ .Count }} 個のデータベース{{ end }}をワークスペースと共有しました"
+        },
+        "remove": {
+          "success": "ワークスペースとのデータベースの共有を解除しました"
         }
       },
       "member": {
@@ -699,7 +768,7 @@
           "success": "ワークスペースにメンバーを追加しました"
         },
         "update": {
-          "success": "メンバーの権限を更新しました"
+          "success": "メンバーを更新しました"
         },
         "remove": {
           "confirm": "ワークスペースからメンバー {{ .Id }} を削除しますか？",
@@ -707,7 +776,8 @@
         },
         "invite_code": {
           "success": "あなたの招待コード（1 回限り、有効期間 5 分）："
-        }
+        },
+        "invalid_expires": "--expires の値が無効です：{{ .Value }}。2026-12-31 のような日付か、2026-12-31T18:00:00Z のような RFC 3339 形式の時刻を指定してください。"
       }
     },
     "auth": {
@@ -746,6 +816,7 @@
         "logged": {
           "plan": "現在 {{.User.Name}} としてログインしています（{{ .User.Plan }} プラン）。",
           "remaining": "プランの有効期限まで残り{{ if lt .User.PlanRemaining 1 }}数時間{{ else }} {{ .User.PlanRemaining }} 日{{ end }}です。",
+          "due_day": "プランの期日は毎月 {{ .Day }} 日です。",
           "expired": "プランの有効期限が切れているか、有効なプランがありません。{{ .Link }} でプランに加入してください。"
         },
         "key": {
@@ -808,6 +879,29 @@
       "package_deb": "この CLI は .deb パッケージでインストールされています。{{ .Link }} から新しいパッケージをダウンロードし、次のコマンドでインストールしてください：sudo apt install ./<ファイル>.deb",
       "package_rpm": "この CLI は .rpm パッケージでインストールされています。{{ .Link }} から新しいパッケージをダウンロードし、次のコマンドでインストールしてください：sudo dnf install ./<ファイル>.rpm"
     },
+    "uninstall": {
+      "will_remove": "次のものを削除します：",
+      "confirm": "Square Cloud CLI をアンインストールしますか？",
+      "removed": "削除しました：{{ .Item }}",
+      "failed": "{{ .Item }} を削除できませんでした：{{ .Error }}。問題を解決してから、もう一度 squarecloud uninstall を実行してください。",
+      "sudo": "{{ .Path }} を削除できませんでした：そのフォルダーへの書き込み権限がありません（以前のインストールスクリプトは /usr/local/bin を使用していました）。次のコマンドで削除してください：sudo rm {{ .Path }}",
+      "nothing": "削除するものはありません。",
+      "binary_pending": "Windows は実行中のプログラムを削除できないため、このファイルはコマンドの終了後すぐに削除されます。",
+      "item": {
+        "explorer": "エクスプローラーのメニューの「Square Cloud に送信」",
+        "keys": "キーチェーンに保存された API キー（プロファイル：{{ .Profiles }}）",
+        "config": "{{ .Path }}（設定とプロファイル）",
+        "path": "ユーザー PATH の {{ .Dir }}"
+      },
+      "todo": {
+        "header": "残りの作業：",
+        "npm": "この CLI は npm でインストールされています。次のコマンドで削除してください：npm uninstall -g @squarecloud/cli",
+        "deb": "この CLI は .deb パッケージでインストールされています。次のコマンドで削除してください：sudo apt remove squarecloud",
+        "rpm": "この CLI は .rpm パッケージでインストールされています。次のコマンドで削除してください：sudo dnf remove squarecloud",
+        "dev": "{{ .Path }} は開発ビルド（go run、またはバージョンなしの go build）のため、uninstall では削除されません。自分でビルドした場合は手動で削除してください。",
+        "terminal": "新しいターミナルを開いてください。すでに開いているターミナルの PATH には、まだ {{ .Dir }} が含まれています。"
+      }
+    },
     "blob": {
       "list": {
         "empty": "ファイルが見つかりません。"
@@ -829,7 +923,10 @@
       },
       "stats": {
         "objects": "ファイル数：{{ .Count }}",
-        "storage": "ストレージ：プランの {{ .Included }} のうち {{ .Used }} を使用中"
+        "storage": "ストレージ：プランの {{ .Included }} のうち {{ .Used }} を使用中",
+        "storage_overage": "ストレージ：上限 {{ .Limit }} のうち {{ .Used }} を使用中（プランの {{ .Included }} と超過利用分）",
+        "overage_suspended": "超過利用の請求書が未払いのため、超過利用は一時停止中です。支払いが済むまで、アップロードはプランのストレージ容量までに制限されます。",
+        "downloads": "本日のダウンロード：{{ .Bytes }}{{ if .LimitBytes }} / {{ .LimitBytes }}{{ end }}、{{ .Count }} / {{ .LimitCount }} 回（{{ .Resets }} にリセット）"
       }
     },
     "integration": {

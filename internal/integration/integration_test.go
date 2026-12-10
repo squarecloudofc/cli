@@ -24,11 +24,19 @@ func (f FakeRegistry) DeleteKey(key string) error {
 	return nil
 }
 
+func (f FakeRegistry) HasKey(key string) bool { _, ok := f[key]; return ok }
+
 func TestInstallThenUninstallLeavesNothing(t *testing.T) {
 	exe := `C:\Users\me\AppData\Local\squarecloud\bin\squarecloud.exe`
 	reg := FakeRegistry{}
+	if Installed(reg) {
+		t.Fatal("Installed before Install")
+	}
 	if err := Install(reg, Values(exe, "Send to Square Cloud")); err != nil {
 		t.Fatal(err)
+	}
+	if !Installed(reg) {
+		t.Fatal("not Installed after Install")
 	}
 
 	for _, key := range []string{
@@ -47,7 +55,7 @@ func TestInstallThenUninstallLeavesNothing(t *testing.T) {
 	if err := Uninstall(reg); err != nil {
 		t.Fatal(err)
 	}
-	if len(reg) != 0 {
+	if len(reg) != 0 || Installed(reg) {
 		t.Fatalf("left behind: %v", reg)
 	}
 }

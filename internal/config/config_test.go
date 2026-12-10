@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zalando/go-keyring"
+	"github.com/squarecloudofc/cli/internal/keyring"
 )
 
-// TestMain swaps the OS keychain for go-keyring's in-memory fake: no test
+// TestMain swaps the OS keychain for an in-memory fake: no test
 // may read or write the real one.
 func TestMain(m *testing.M) {
 	keyring.MockInit()
@@ -219,6 +219,60 @@ func TestProfiles(t *testing.T) {
 	for _, bad := range []string{"../x", "a/b", "-x", strings.Repeat("a", 33), "a b"} {
 		if _, err := Load(bad); !errors.Is(err, ErrInvalidProfile) {
 			t.Errorf("Load(%q) = %v, want ErrInvalidProfile", bad, err)
+		}
+	}
+}
+
+// TestRemoveKeysAndDir: what uninstall removes, against a temp config
+// folder and the fake keychain.
+func TestRemoveKeysAndDir(t *testing.T) {
+	keyring.MockInit()
+	dir := tempConfigDir(t)
+	for _, p := range []string{DefaultProfile, "work"} {
+		c, err := Load(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.SetKey("key-"+p, "u1", nil, nil)
+		if err := c.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "profiles", "notes.txt"), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	profiles := KeychainProfiles()
+	if strings.Join(profiles, ",") != "default,work" {
+		t.Fatalf("KeychainProfiles = %v, want [default work]", profiles)
+	}
+	for _, p := range append(profiles, "never-saved") {
+		if err := DeleteKey(p); err != nil {
+			t.Fatalf("DeleteKey(%s) = %v", p, err)
+		}
+	}
+	if left := KeychainProfiles(); len(left) != 0 {
+		t.Fatalf("keys left in the keychain: %v", left)
+	}
+
+	if err := RemoveDir(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("%s still there: %v", dir, err)
+	}
+	if _, err := os.Stat(filepath.Dir(dir)); err != nil {
+		t.Fatalf("the folder around it went too: %v", err)
+	}
+
+	// Never a relative or empty path.
+	for _, env := range []string{"relative", ""} {
+		t.Setenv("APPDATA", env)
+		t.Setenv("XDG_CONFIG_HOME", env)
+		t.Setenv("HOME", env)
+		t.Setenv("USERPROFILE", env)
+		if err := RemoveDir(); err == nil {
+			t.Errorf("RemoveDir with the config folder at %q: no error", ConfigDir())
 		}
 	}
 }

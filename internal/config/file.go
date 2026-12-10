@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/zalando/go-keyring"
+	"github.com/squarecloudofc/cli/internal/keyring"
 )
 
 // KeychainService names the CLI's entries in the OS keychain (Windows

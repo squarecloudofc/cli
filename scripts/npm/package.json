@@ -2,7 +2,7 @@
   "name": "@squarecloud/cli",
   "description": "A command line application to manage your Square Cloud applications.",
   "author": "richaardev <me@richaar.dev>",
-  "license": "LGPL-3.0-only",
+  "license": "AGPL-3.0-only",
   "version": "{version}",
   "homepage": "https://squarecloud.app/",
   "type": "module",
@@ -19,10 +19,6 @@
   },
   "bugs": {
     "url": "https://github.com/squarecloudofc/cli/issues"
-  },
-  "dependencies": {
-    "adm-zip": "^0.6.1",
-    "tar-fs": "^3.0.8"
   },
   "keywords": [
     "squarecloud",

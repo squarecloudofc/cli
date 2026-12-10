@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 	"github.com/squarecloudofc/cli/i18n"
 	"github.com/squarecloudofc/cli/internal/build"
@@ -20,7 +21,6 @@ import (
 	"github.com/squarecloudofc/cli/internal/config"
 	"github.com/squarecloudofc/cli/internal/ui"
 	"github.com/squarecloudofc/cli/internal/updater"
-	"golang.org/x/term"
 )
 
 func newSquareCloudCommand(squareCli cli.SquareCLI) *cobra.Command {
@@ -70,7 +70,7 @@ func newSquareCloudCommand(squareCli cli.SquareCLI) *cobra.Command {
 
 			return nil
 		},
-		Version: fmt.Sprintf("%s, commit %s, commited at %s", build.Version, build.Commit, build.CommitDate),
+		Version: fmt.Sprintf("%s, commit %s, committed at %s", build.Version, build.Commit, build.CommitDate),
 	}
 
 	cmd.SetOut(squareCli.Out())
@@ -143,7 +143,7 @@ func main() {
 	// The update check runs beside the command; nil when skipped. Only for a
 	// person at a terminal: CI logs and pipes would just lose the banner.
 	var latestVersion chan string
-	if dir := config.ConfigDir(); dir != "" && term.IsTerminal(int(os.Stderr.Fd())) && wantsUpdateCheck(os.Args[1:]) {
+	if dir := config.ConfigDir(); dir != "" && term.IsTerminal(os.Stderr.Fd()) && wantsUpdateCheck(os.Args[1:]) {
 		latestVersion = make(chan string, 1)
 		go func() {
 			latestVersion <- updater.Latest(ctx, updater.LatestReleaseURL, filepath.Join(dir, updater.CacheFileName), time.Now())
@@ -182,12 +182,13 @@ func removeOldBinary() {
 }
 
 // wantsUpdateCheck is false for runs where the banner is noise: shell
-// completion (it runs on every TAB), help, --version and upgrade, which
-// checks itself.
+// completion (it runs on every TAB), help, --version, upgrade, which
+// checks itself, and uninstall, whose config folder the check would create
+// again.
 func wantsUpdateCheck(args []string) bool {
 	for _, arg := range args {
 		switch arg {
-		case cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd, "completion", "help", "--help", "-h", "--version", "-v", "upgrade":
+		case cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd, "completion", "help", "--help", "-h", "--version", "-v", "upgrade", "uninstall":
 			return false
 		}
 	}

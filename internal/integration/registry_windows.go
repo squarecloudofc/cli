@@ -32,6 +32,15 @@ func (currentUser) DeleteKey(key string) error {
 	return nil
 }
 
+func (currentUser) HasKey(key string) bool {
+	k, err := registry.OpenKey(registry.CURRENT_USER, key, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	k.Close()
+	return true
+}
+
 // Notify shows a native notification, best effort.
 func Notify(title, message string) error {
 	encoded, env := toastCommand(title, message)

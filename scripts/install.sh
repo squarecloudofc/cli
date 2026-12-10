@@ -54,30 +54,12 @@ completed() {
   printf '%s\n' "${GREEN}✓${NO_COLOR} $*"
 }
 
-get_latest_tag(){
-  url="https://api.github.com/repos/${REPO}/releases/latest"
-
-  if has curl; then
-    curl -sL $url | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
-  elif has wget; then
-    wget -q -O- $url | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
-  else
-    error "Unable to find a latest release in github"
-    return 1
-  fi
-}
-
-VERSION=$(get_latest_tag)
-if [ -z "${VERSION}" ]; then
-  error "Unable to find the latest release (GitHub API unreachable or rate limited)"
-  exit 1
-fi
-
 download_release() {
   out=$1
   file=$2
 
-  url="https://github.com/${REPO}/releases/download/$VERSION/${file}"
+  # A direct download of the newest release: no GitHub API, so no API rate limit.
+  url="https://github.com/${REPO}/releases/latest/download/${file}"
 
   if has curl; then
     curl -fsSL -o "${out}" "${url}"
@@ -152,7 +134,9 @@ execute() {
   cp -f "${tmpdir}/bin/squarecloud" "${INSTALL_DIR}/.squarecloud.new" &&
     chmod 755 "${INSTALL_DIR}/.squarecloud.new" &&
     mv -f "${INSTALL_DIR}/.squarecloud.new" "${INSTALL_DIR}/squarecloud" || fail "Unable to copy squarecloud to ${INSTALL_DIR}"
-  completed "Installed Square Cloud CLI $VERSION in ${INSTALL_DIR}"
+  version="$("${INSTALL_DIR}/squarecloud" --version 2>/dev/null)"
+  version="${version%%,*}" # "Square Cloud CLI version vX.Y.Z"
+  completed "Installed ${version:-Square Cloud CLI} in ${INSTALL_DIR}"
 
   rm -rf "${tmpdir}"
 }

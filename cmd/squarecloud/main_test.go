@@ -15,11 +15,11 @@ import (
 	"github.com/squarecloudofc/cli/i18n"
 	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/config"
+	"github.com/squarecloudofc/cli/internal/keyring"
 	"github.com/squarecloudofc/sdk-api-go/v4"
-	"github.com/zalando/go-keyring"
 )
 
-// TestMain swaps the OS keychain for go-keyring's in-memory fake: no test
+// TestMain swaps the OS keychain for an in-memory fake: no test
 // may read or write the real one.
 func TestMain(m *testing.M) {
 	keyring.MockInit()
@@ -91,7 +91,7 @@ func TestLogoutLoggedOut(t *testing.T) {
 func TestWantsUpdateCheck(t *testing.T) {
 	for _, args := range [][]string{
 		{"__complete", "app", ""}, {"__completeNoDesc", "a"}, {"completion", "bash"},
-		{"--version"}, {"-v"}, {"help"}, {"app", "--help"}, {"app", "list", "-h"}, {"upgrade"},
+		{"--version"}, {"-v"}, {"help"}, {"app", "--help"}, {"app", "list", "-h"}, {"upgrade"}, {"uninstall", "--yes"},
 	} {
 		if wantsUpdateCheck(args) {
 			t.Errorf("wantsUpdateCheck(%q) = true, want false", args)

@@ -5,17 +5,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/spinner"
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/deviceauth"
 	"github.com/squarecloudofc/cli/internal/ui"
 )
 
 var (
-	boxStyle  = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("69")).Padding(1, 4)
-	codeStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("42"))
+	codeStyle = ui.Style{Fg: ansi.IndexedColor(42), Bold: true}
+	// spinnerFrames is bubbles' "Jump" spinner, at 10 frames a second.
+	spinnerFrames = []string{"⢄", "⢂", "⢁", "⡁", "⡈", "⡐", "⡠"}
 )
 
 type (
@@ -24,7 +24,7 @@ type (
 		result *deviceauth.Result
 		err    error
 	}
-	clockMsg time.Time
+	tickMsg time.Time
 )
 
 // deviceModel shows the user code and a countdown while Wait polls in the
@@ -32,7 +32,7 @@ type (
 type deviceModel struct {
 	squareCli cli.SquareCLI
 	grant     *deviceauth.Grant
-	spinner   spinner.Model
+	frame     int
 	now       time.Time
 	warnings  []string
 
@@ -43,60 +43,76 @@ type deviceModel struct {
 }
 
 func newDeviceModel(squareCli cli.SquareCLI, grant *deviceauth.Grant) *deviceModel {
-	return &deviceModel{squareCli: squareCli, grant: grant, spinner: ui.Spinner, now: time.Now()}
+	return &deviceModel{squareCli: squareCli, grant: grant, now: time.Now()}
 }
 
-func tickClock() tea.Cmd {
-	return tea.Tick(time.Second, func(t time.Time) tea.Msg { return clockMsg(t) })
+// tick turns the spinner and the countdown.
+func tick() tea.Cmd {
+	return tea.Tick(time.Second/10, func(t time.Time) tea.Msg { return tickMsg(t) })
 }
 
 func (m *deviceModel) Init() tea.Cmd {
-	return tea.Batch(m.spinner.Tick, tickClock())
+	return tick()
 }
 
 func (m *deviceModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" || msg.String() == "esc" {
 			m.canceled, m.finished = true, true
 			return m, tea.Quit
 		}
-	case clockMsg:
+	case tickMsg:
+		m.frame = (m.frame + 1) % len(spinnerFrames)
 		m.now = time.Time(msg)
-		return m, tickClock()
+		return m, tick()
 	case warnMsg:
 		m.warnings = append(m.warnings, string(msg))
 	case doneMsg:
 		m.result, m.err, m.finished = msg.result, msg.err, true
 		return m, tea.Quit
-	case spinner.TickMsg:
-		var cmd tea.Cmd
-		m.spinner, cmd = m.spinner.Update(msg)
-		return m, cmd
 	}
 	return m, nil
 }
 
-func (m *deviceModel) View() string {
-	box := boxStyle.Render(lipgloss.JoinVertical(lipgloss.Center,
+func (m *deviceModel) View() tea.View {
+	var b strings.Builder
+	b.WriteString(box(
 		m.squareCli.I18n().T("commands.auth.login.device.instructions"),
 		"",
 		codeStyle.Render(spacedCode(m.grant.UserCode)),
 		"",
 		ui.TextLink.Render(m.grant.VerificationURI),
-	))
-
-	var b strings.Builder
-	b.WriteString(box + "\n")
+	) + "\n")
 	for _, w := range m.warnings {
 		b.WriteString(ui.TextYellow.Render("! "+w) + "\n")
 	}
 	if !m.finished {
 		remaining := max(m.grant.ExpiresAt().Sub(m.now), 0).Round(time.Second)
-		fmt.Fprintf(&b, "%s %s\n", m.spinner.View(), m.squareCli.I18n().T("commands.auth.login.device.waiting", map[string]any{
+		fmt.Fprintf(&b, "%s %s\n", ui.TextAccent.Render(spinnerFrames[m.frame]), m.squareCli.I18n().T("commands.auth.login.device.waiting", map[string]any{
 			"Remaining": fmt.Sprintf("%d:%02d", int(remaining.Minutes()), int(remaining.Seconds())%60),
 		}))
 	}
+	return tea.NewView(b.String())
+}
+
+// box centres lines in a rounded border, one row and four columns in from
+// it; the extra column of an odd gap goes left.
+func box(lines ...string) string {
+	width := 0
+	for _, l := range lines {
+		width = max(width, ansi.StringWidth(l))
+	}
+	bar := strings.Repeat("─", width+8)
+	side := ui.TextAccent.Render("│")
+
+	var b strings.Builder
+	b.WriteString(ui.TextAccent.Render("╭"+bar+"╮") + "\n")
+	for _, l := range append(append([]string{""}, lines...), "") {
+		gap := width - ansi.StringWidth(l)
+		fmt.Fprintf(&b, "%s%*s%s%*s%s\n", side, 4+gap-gap/2, "", l, 4+gap/2, "", side)
+	}
+	b.WriteString(ui.TextAccent.Render("╰" + bar + "╯"))
 	return b.String()
 }
 

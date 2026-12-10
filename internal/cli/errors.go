@@ -22,15 +22,21 @@ func (ae *AuthError) Error() string {
 	return ae.err.Error()
 }
 
-// codeHints maps API error codes the person can act on to their hint.
+// codeHints maps API error codes the person can act on to their hint. They
+// come before the generic 401 and 429 hints: a daily limit is not "wait a
+// moment".
 var codeHints = map[string]string{
 	squarecloud.CodeRestoreInProgress:          "errors.api.restore_in_progress",
 	squarecloud.CodeSnapshotInProgress:         "errors.api.snapshot_in_progress",
 	squarecloud.CodeEnvBusy:                    "errors.api.env_busy",
 	squarecloud.CodeSnapshotsUnavailable:       "errors.api.snapshots_unavailable",
 	squarecloud.CodeClusterMaintenanceTryLater: "errors.api.cluster_maintenance",
+	squarecloud.CodeDailyRestoresLimitReached:  "errors.api.daily_restores_limit",
+	squarecloud.CodeDailySnapshotsLimitReached: "errors.api.daily_snapshots_limit",
 	// A key from before the CLI asked for a scope (blob:* came in 3.2).
 	squarecloud.CodeMissingScope: "errors.api.missing_scope",
+	// Blob's answer to an upload past the included storage plus overage.
+	"STORAGE_QUOTA_EXCEEDED": "errors.api.storage_quota_exceeded",
 }
 
 // PrintError reports a command's error. API errors with a known remedy (an
@@ -65,15 +71,21 @@ func Hint(squareCli SquareCLI, err error) string {
 		return ""
 	}
 
+	// Only Blob sends 401 PERMISSION_DENIED, to an account without an active
+	// plan: signing in again does not help. The API's PERMISSION_DENIED is a
+	// 403 for a workspace role, and keeps its own message.
+	if apiErr.Status == http.StatusUnauthorized && apiErr.Code == squarecloud.CodePermissionDenied {
+		return squareCli.I18n().T("errors.api.blob_no_plan")
+	}
+	if key, ok := codeHints[apiErr.Code]; ok {
+		return squareCli.I18n().T(key)
+	}
+
 	switch {
 	case apiErr.Status == http.StatusUnauthorized || apiErr.Code == squarecloud.CodeAccessDenied:
 		return squareCli.I18n().T("errors.api.unauthorized")
 	case apiErr.Status == http.StatusTooManyRequests || apiErr.Code == squarecloud.CodeRateLimited || apiErr.Code == squarecloud.CodeKeepCalm:
 		return squareCli.I18n().T("errors.api.rate_limited")
-	}
-
-	if key, ok := codeHints[apiErr.Code]; ok {
-		return squareCli.I18n().T(key)
 	}
 	return ""
 }

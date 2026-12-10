@@ -15,7 +15,7 @@ BUILD_LDFLAGS=-ldflags="\
 INSTALL_DIR=$(HOME)/.squarecloud/bin
 
 build:
-	CGO_ENABLED=0 @go build $(BUILD_LDFLAGS) -o $(BUILD_DIR)/squarecloud $(BUILD_MAIN)
+	@CGO_ENABLED=0 go build $(BUILD_LDFLAGS) -o $(BUILD_DIR)/squarecloud $(BUILD_MAIN)
 
 completions:
 	mkdir -p $(BUILD_DIR)/completions
