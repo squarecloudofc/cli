@@ -33,8 +33,10 @@ func (f *fakePath) Set(p string) error   { f.value = p; return nil }
 func fakeInstall(t *testing.T, reg integration.Registry, path pathStore, scheduled *string) (home string) {
 	t.Helper()
 	home = t.TempDir()
-	t.Setenv("APPDATA", home)
-	t.Setenv("XDG_CONFIG_HOME", home)
+	// The config folder apart from LOCALAPPDATA: on Linux and macOS it is
+	// <XDG_CONFIG_HOME>/squarecloud, the same name as the install folder.
+	t.Setenv("APPDATA", filepath.Join(home, "config"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
 	t.Setenv("LOCALAPPDATA", home)
 	keyring.MockInit()
 
