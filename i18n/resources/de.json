@@ -132,6 +132,9 @@
         "delete": {
           "short": "Ihre Anwendung löschen"
         },
+        "rollback": {
+          "short": "Ihre Anwendung aus ihrem neuesten Snapshot wiederherstellen"
+        },
         "list": {
           "short": "Alle Ihre gehosteten Anwendungen auflisten"
         },
@@ -458,6 +461,7 @@
       "file": "Hochzuladende Datei anstelle des aktuellen Ordners",
       "restart": "Anwendung nach dem Commit neu starten",
       "path": "Zielordner innerhalb der Anwendung",
+      "commit_snapshot": "Vor dem Commit einen Snapshot erstellen, für app rollback (verbraucht einen der täglichen Snapshots Ihres Plans)",
       "status_all_apps": "Status aller Anwendungen anzeigen",
       "status_all_databases": "Status aller Datenbanken anzeigen",
       "status_workspace": "Status der in diesem Workspace geteilten Datenbanken anzeigen",
@@ -483,6 +487,7 @@
       "db_new_name": "Neuer Datenbankname",
       "db_new_memory": "Neuer zugewiesener Arbeitsspeicher in MB",
       "no_wait": "Nicht auf eine Wiederherstellung warten, die im Hintergrund weiterläuft",
+      "rollback_version_id": "Diese Version statt der neuesten wiederherstellen (siehe app snapshot list <app id>)",
       "range": "Zeitraum: 24h, oder 7d mit den Plänen Pro und Enterprise",
       "follow": "Neue Logzeilen weiter anzeigen, sobald sie eintreffen (Strg+C zum Beenden)",
       "yes_init": "Die erkannten Werte ohne Nachfrage übernehmen",
@@ -551,7 +556,13 @@
         "states": {
           "loading_file": "Datei {{ .Filename }} wird geladen",
           "compressing": "Das aktuelle Verzeichnis wird komprimiert.",
+          "snapshot": "Snapshot Ihrer Anwendung wird erstellt...",
           "uploading": "Commit an Ihre Anwendung ({{.Appid}}) wird gesendet..."
+        },
+        "snapshot": {
+          "failed": "Der Snapshot konnte nicht erstellt werden, daher wurde nichts committet. Um ohne Snapshot zu committen, führen Sie den Befehl ohne --snapshot erneut aus.",
+          "pending": "Der Snapshot wird noch erstellt, daher wurde nichts committet: Ein Commit jetzt könnte die Dateien ändern, die er gerade sichert. In ein paar Minuten erscheint er in app snapshot list. Führen Sie den Befehl dann ohne --snapshot erneut aus.",
+          "taken": "Snapshot erstellt."
         },
         "success": "Commit an Ihre Anwendung gesendet."
       },
@@ -569,6 +580,11 @@
         "confirm": "Anwendung {{ .Appid }} löschen? Diese Aktion kann nicht rückgängig gemacht werden",
         "failed": "Ihre Anwendung konnte nicht gelöscht werden",
         "success": "Ihre Anwendung wurde gelöscht."
+      },
+      "rollback": {
+        "none": "{{ .Id }} hat keine Snapshots zum Wiederherstellen. Erstellen Sie einen mit squarecloud app snapshot create oder committen Sie mit --snapshot.",
+        "version_not_found": "{{ .Id }} hat keinen Snapshot mit der Versions-ID {{ .Version }}. Die Liste zeigt squarecloud app snapshot list {{ .Id }}.",
+        "snapshot": "Snapshot {{ .Name }} ({{ .Size }}), erstellt am {{ .Date }}, Version {{ .Version }}"
       },
       "list": {
         "empty": "Sie haben keine Anwendungen."

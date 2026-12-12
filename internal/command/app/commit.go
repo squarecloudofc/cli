@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/squarecloudofc/cli/internal/cli"
 	"github.com/squarecloudofc/cli/internal/cmdutil"
+	"github.com/squarecloudofc/cli/internal/ui"
 	"github.com/squarecloudofc/cli/pkg/squareconfig"
 )
 
@@ -19,6 +20,7 @@ type CommitOptions struct {
 	ApplicationID string
 	Path          string
 	Restart       bool
+	Snapshot      bool
 }
 
 func NewCommitCommand(squareCli cli.SquareCLI) *cobra.Command {
@@ -53,6 +55,7 @@ func NewCommitCommand(squareCli cli.SquareCLI) *cobra.Command {
 	cmd.Flags().BoolVarP(&options.Restart, "restart", "r", false, squareCli.I18n().T("metadata.flags.restart"))
 	cmd.Flags().StringVar(&options.FileName, "file", "", squareCli.I18n().T("metadata.flags.file"))
 	cmd.Flags().StringVar(&options.Path, "path", "", squareCli.I18n().T("metadata.flags.path"))
+	cmd.Flags().BoolVar(&options.Snapshot, "snapshot", false, squareCli.I18n().T("metadata.flags.commit_snapshot"))
 	return cmd
 }
 
@@ -79,6 +82,13 @@ func runCommitCommand(ctx context.Context, squareCli cli.SquareCLI, options *Com
 	}
 	defer options.File.Close() // runs first: Windows cannot remove an open file
 
+	// After the zip, so a local error doesn't spend a snapshot of the day.
+	if options.Snapshot {
+		if err := snapshotBeforeCommit(ctx, squareCli, options.ApplicationID); err != nil {
+			return err
+		}
+	}
+
 	fmt.Fprintln(squareCli.Out(), squareCli.I18n().T("commands.app.commit.states.uploading", map[string]any{
 		"Appid": options.ApplicationID,
 	}))
@@ -94,6 +104,28 @@ func runCommitCommand(ctx context.Context, squareCli cli.SquareCLI, options *Com
 	}
 
 	fmt.Fprintln(squareCli.Out(), squareCli.I18n().T("commands.app.commit.success"))
+	return nil
+}
+
+// snapshotBeforeCommit takes the snapshot `commit --snapshot` asks for. Any
+// failure stops the commit: the flag is there to keep a way back.
+func snapshotBeforeCommit(ctx context.Context, squareCli cli.SquareCLI, appID string) error {
+	t := squareCli.I18n()
+	fmt.Fprintln(squareCli.Out(), t.T("commands.app.commit.states.snapshot"))
+
+	result, err := squareCli.API().Apps.Snapshots.Create(ctx, appID)
+	if err != nil {
+		fmt.Fprintf(squareCli.Err(), "%s %s\n", ui.XMark, t.T("commands.app.commit.snapshot.failed"))
+		return err
+	}
+	// Still being zipped after the API's ~90s: the commit would change the
+	// files under it, so the snapshot might not hold the app as it was.
+	if result.Pending {
+		return errors.New(t.T("commands.app.commit.snapshot.pending"))
+	}
+
+	// No download link: it is a bearer URL, and CI logs keep it.
+	fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, t.T("commands.app.commit.snapshot.taken"))
 	return nil
 }
 

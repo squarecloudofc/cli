@@ -45,6 +45,9 @@
         "delete": {
           "short": "删除您的应用"
         },
+        "rollback": {
+          "short": "从最新快照恢复您的应用"
+        },
         "list": {
           "short": "列出您托管的所有应用"
         },
@@ -379,6 +382,7 @@
       "file": "上传此文件，而不是当前文件夹",
       "restart": "提交后重启应用",
       "path": "应用内的目标文件夹",
+      "commit_snapshot": "提交前先创建快照，以便用 app rollback 回滚（会占用套餐每日快照次数中的一次）",
       "status_all_apps": "显示所有应用的状态",
       "status_all_databases": "显示所有数据库的状态",
       "status_workspace": "显示此工作区中共享的数据库的状态",
@@ -404,6 +408,7 @@
       "db_new_name": "新的数据库名称",
       "db_new_memory": "新的分配内存（MB）",
       "no_wait": "不等待在后台继续进行的恢复",
+      "rollback_version_id": "恢复此版本而非最新版本（可用 app snapshot list <app id> 查看）",
       "range": "时间范围：24h，Pro 和 Enterprise 套餐可用 7d",
       "follow": "持续显示新到达的日志行（按 Ctrl+C 停止）",
       "yes_init": "直接使用检测到的值，不再询问",
@@ -446,7 +451,13 @@
         "states": {
           "loading_file": "正在加载文件 {{ .Filename }}",
           "compressing": "正在压缩当前目录。",
+          "snapshot": "正在为您的应用创建快照...",
           "uploading": "正在提交到您的应用（{{.Appid}}）..."
+        },
+        "snapshot": {
+          "failed": "无法创建快照，因此未提交任何内容。如需不带快照提交，请去掉 --snapshot 重新运行该命令。",
+          "pending": "快照仍在创建中，因此未提交任何内容：现在提交可能会改变它正在保存的文件。几分钟后它会出现在 app snapshot list 中，届时请去掉 --snapshot 重新运行该命令。",
+          "taken": "快照已创建。"
         },
         "success": "已提交到您的应用。"
       },
@@ -464,6 +475,11 @@
         "failed": "无法删除您的应用",
         "success": "您的应用已删除。",
         "confirm": "要删除应用 {{ .Appid }} 吗？此操作不可撤销"
+      },
+      "rollback": {
+        "none": "{{ .Id }} 没有可恢复的快照。请使用 squarecloud app snapshot create 创建一个，或使用 --snapshot 提交。",
+        "version_not_found": "{{ .Id }} 没有版本 ID 为 {{ .Version }} 的快照。可用 squarecloud app snapshot list {{ .Id }} 查看列表。",
+        "snapshot": "快照 {{ .Name }}（{{ .Size }}），创建于 {{ .Date }}，版本 {{ .Version }}"
       },
       "list": {
         "empty": "您还没有任何应用。"

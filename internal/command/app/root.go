@@ -36,6 +36,7 @@ func NewAppCommand(squareCli cli.SquareCLI) *cobra.Command {
 		NewDomainsCommand(squareCli),
 		NewLoadBalancersCommand(squareCli),
 		NewDeleteCommand(squareCli),
+		NewRollbackCommand(squareCli),
 
 		env.NewCommand(squareCli),
 		file.NewCommand(squareCli),

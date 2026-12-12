@@ -132,6 +132,9 @@
         "delete": {
           "short": "Delete your application"
         },
+        "rollback": {
+          "short": "Restore your application from its latest snapshot"
+        },
         "list": {
           "short": "List all your hosted applications"
         },
@@ -458,6 +461,7 @@
       "file": "File to upload instead of the current folder",
       "restart": "Restart the application after the commit",
       "path": "Destination folder inside the application",
+      "commit_snapshot": "Take a snapshot before the commit, for app rollback (uses one of your plan's daily snapshots)",
       "status_all_apps": "Show the status of every application",
       "status_all_databases": "Show the status of every database",
       "status_workspace": "Show the status of the databases shared in this workspace",
@@ -483,6 +487,7 @@
       "db_new_name": "New database name",
       "db_new_memory": "New allocated memory in MB",
       "no_wait": "Don't wait for a restore that keeps running in the background",
+      "rollback_version_id": "Restore this version instead of the latest (see app snapshot list <app id>)",
       "range": "Time range: 24h, or 7d on Pro and Enterprise plans",
       "follow": "Keep printing new log lines as they arrive (Ctrl+C to stop)",
       "yes_init": "Use the detected values without asking",
@@ -551,7 +556,13 @@
         "states": {
           "loading_file": "Loading the file {{ .Filename }}",
           "compressing": "Compressing the current directory.",
+          "snapshot": "Taking a snapshot of your application...",
           "uploading": "Committing to your application ({{.Appid}})..."
+        },
+        "snapshot": {
+          "failed": "Couldn't take the snapshot, so nothing was committed. To commit without one, run the command again without --snapshot.",
+          "pending": "The snapshot is still being taken, so nothing was committed: committing now could change the files it is saving. It shows up in app snapshot list in a few minutes. Then run the command again without --snapshot.",
+          "taken": "Snapshot taken."
         },
         "success": "Committed to your application."
       },
@@ -569,6 +580,11 @@
         "confirm": "Delete the application {{ .Appid }}? This action is irreversible",
         "failed": "Failed to delete your application",
         "success": "Your application has been deleted."
+      },
+      "rollback": {
+        "none": "{{ .Id }} has no snapshots to restore. Take one with squarecloud app snapshot create, or commit with --snapshot.",
+        "version_not_found": "{{ .Id }} has no snapshot with the version ID {{ .Version }}. List them with squarecloud app snapshot list {{ .Id }}.",
+        "snapshot": "Snapshot {{ .Name }} ({{ .Size }}), taken {{ .Date }}, version {{ .Version }}"
       },
       "list": {
         "empty": "You don't have any applications."

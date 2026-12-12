@@ -56,29 +56,36 @@ func NewSnapshotRestoreCommand(squareCli cli.SquareCLI, scope squarecloud.Snapsh
 				snapshots = squareCli.API().Databases.Snapshots
 			}
 
-			result, err := snapshots.Restore(cmd.Context(), id, snapshotID, versionID)
-			if err != nil {
-				return err
-			}
-
-			if !result.Pending {
-				fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, squareCli.I18n().T("commands.snapshot.restore.success"))
-				return nil
-			}
-			if noWait {
-				fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.TextBlue.Render("i"), squareCli.I18n().T("commands.snapshot.restore.background"))
-				return nil
-			}
-
-			return followRestore(cmd.Context(), squareCli, func(ctx context.Context) (squarecloud.SnapshotRestoreState, error) {
-				return snapshots.RestoreState(ctx, id)
-			})
+			return RestoreSnapshot(cmd.Context(), squareCli, snapshots, id, snapshotID, versionID, noWait)
 		},
 	}
 
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, squareCli.I18n().T("metadata.flags.yes"))
 	cmd.Flags().BoolVar(&noWait, "no-wait", false, squareCli.I18n().T("metadata.flags.no_wait"))
 	return cmd
+}
+
+// RestoreSnapshot restores id from the snapshot name and versionID, then
+// follows a restore that outlives the API's response to its end, unless
+// noWait. Shared by `snapshot restore` and `app rollback`.
+func RestoreSnapshot(ctx context.Context, squareCli cli.SquareCLI, snapshots squarecloud.SnapshotsAPI, id, name, versionID string, noWait bool) error {
+	result, err := snapshots.Restore(ctx, id, name, versionID)
+	if err != nil {
+		return err
+	}
+
+	if !result.Pending {
+		fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, squareCli.I18n().T("commands.snapshot.restore.success"))
+		return nil
+	}
+	if noWait {
+		fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.TextBlue.Render("i"), squareCli.I18n().T("commands.snapshot.restore.background"))
+		return nil
+	}
+
+	return followRestore(ctx, squareCli, func(ctx context.Context) (squarecloud.SnapshotRestoreState, error) {
+		return snapshots.RestoreState(ctx, id)
+	})
 }
 
 // followRestore reads the state of a restore that outlived the API's

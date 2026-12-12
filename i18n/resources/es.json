@@ -45,6 +45,9 @@
         "delete": {
           "short": "Elimina tu aplicación"
         },
+        "rollback": {
+          "short": "Restaura tu aplicación desde su snapshot más reciente"
+        },
         "list": {
           "short": "Lista todas tus aplicaciones alojadas"
         },
@@ -379,6 +382,7 @@
       "file": "Archivo que se sube en lugar de la carpeta actual",
       "restart": "Reinicia la aplicación después del commit",
       "path": "Carpeta de destino dentro de la aplicación",
+      "commit_snapshot": "Crea un snapshot antes del commit, para app rollback (usa uno de los snapshots diarios de tu plan)",
       "status_all_apps": "Muestra el estado de todas las aplicaciones",
       "status_all_databases": "Muestra el estado de todas las bases de datos",
       "status_workspace": "Muestra el estado de las bases de datos compartidas en este espacio de trabajo",
@@ -404,6 +408,7 @@
       "db_new_name": "Nuevo nombre de la base de datos",
       "db_new_memory": "Nueva memoria asignada en MB",
       "no_wait": "No esperes a una restauración que sigue en segundo plano",
+      "rollback_version_id": "Restaura esta versión en lugar de la más reciente (consulta app snapshot list <app id>)",
       "range": "Periodo: 24h, o 7d en los planes Pro y Enterprise",
       "follow": "Sigue mostrando las nuevas líneas de log a medida que llegan (Ctrl+C para parar)",
       "yes_init": "Usa los valores detectados sin preguntar",
@@ -446,7 +451,13 @@
         "states": {
           "loading_file": "Cargando el archivo {{ .Filename }}",
           "compressing": "Comprimiendo el directorio actual.",
+          "snapshot": "Creando un snapshot de tu aplicación...",
           "uploading": "Realizando commit en tu aplicación ({{.Appid}})..."
+        },
+        "snapshot": {
+          "failed": "No se pudo crear el snapshot, así que no se hizo el commit. Para hacer el commit sin él, ejecuta el comando de nuevo sin --snapshot.",
+          "pending": "El snapshot todavía se está creando, así que no se hizo el commit: un commit ahora podría cambiar los archivos que está guardando. Aparecerá en app snapshot list en unos minutos. Después, ejecuta el comando de nuevo sin --snapshot.",
+          "taken": "Snapshot creado."
         },
         "success": "Commit realizado en tu aplicación."
       },
@@ -464,6 +475,11 @@
         "failed": "No se pudo eliminar tu aplicación",
         "success": "Tu aplicación se ha eliminado.",
         "confirm": "¿Eliminar la aplicación {{ .Appid }}? Esta acción es irreversible"
+      },
+      "rollback": {
+        "none": "{{ .Id }} no tiene snapshots para restaurar. Crea uno con squarecloud app snapshot create o haz el commit con --snapshot.",
+        "version_not_found": "{{ .Id }} no tiene un snapshot con el ID de versión {{ .Version }}. Lístalos con squarecloud app snapshot list {{ .Id }}.",
+        "snapshot": "Snapshot {{ .Name }} ({{ .Size }}), creado el {{ .Date }}, versión {{ .Version }}"
       },
       "list": {
         "empty": "No tienes ninguna aplicación."
