@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/squarecloudofc/cli/internal/cli"
@@ -11,9 +12,9 @@ import (
 	"github.com/squarecloudofc/sdk-api-go/v4"
 )
 
-// NewRollbackCommand restores the application's newest snapshot, or the one
-// --version-id names, after a confirmation: `app snapshot restore` without
-// looking up the snapshot and version IDs.
+// NewRollbackCommand restores the newest snapshot taken on request (else the
+// newest automatic one), or the one --version-id names, after a confirmation:
+// `app snapshot restore` without looking up the snapshot and version IDs.
 func NewRollbackCommand(squareCli cli.SquareCLI) *cobra.Command {
 	var yes, noWait bool
 	var versionID string
@@ -67,9 +68,13 @@ func NewRollbackCommand(squareCli cli.SquareCLI) *cobra.Command {
 	return cmd
 }
 
-// pickSnapshot returns the snapshot with versionID, or the newest one when
-// versionID is "". The listing is not in date order: storage lists by name,
-// and an app has one name per runtime and origin (manual, automatic, legacy).
+// pickSnapshot returns the snapshot with versionID or, when versionID is "",
+// the newest one taken on request (commit --snapshot, snapshot create, the
+// dashboard), else the newest of any origin. A daily automatic snapshot taken
+// after a bad commit holds that commit: picked as the newest, rollback restored
+// what it was meant to undo. The listing is not in date order: storage lists
+// by name, and an app has one name per runtime and origin (manual, automatic,
+// legacy).
 func pickSnapshot(snaps []squarecloud.Snapshot, versionID string) (squarecloud.Snapshot, bool) {
 	if versionID != "" {
 		i := slices.IndexFunc(snaps, func(s squarecloud.Snapshot) bool { return s.VersionID == versionID })
@@ -81,5 +86,12 @@ func pickSnapshot(snaps []squarecloud.Snapshot, versionID string) (squarecloud.S
 	if len(snaps) == 0 {
 		return squarecloud.Snapshot{}, false
 	}
+	if manual := slices.DeleteFunc(slices.Clone(snaps), func(s squarecloud.Snapshot) bool { return !isManual(s) }); len(manual) > 0 {
+		snaps = manual
+	}
 	return slices.MaxFunc(snaps, func(a, b squarecloud.Snapshot) int { return a.Modified.Compare(b.Modified) }), true
 }
+
+// isManual: a snapshot taken on request. Names are "<id>_<runtime>_<origin>",
+// and legacy ones carry no origin.
+func isManual(s squarecloud.Snapshot) bool { return strings.HasSuffix(s.Name, "_manual") }

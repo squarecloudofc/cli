@@ -133,7 +133,7 @@
           "short": "Ihre Anwendung löschen"
         },
         "rollback": {
-          "short": "Ihre Anwendung aus ihrem neuesten Snapshot wiederherstellen"
+          "short": "Ihre Anwendung aus dem letzten Snapshot wiederherstellen, den Sie erstellt haben, sonst aus dem letzten automatischen"
         },
         "list": {
           "short": "Alle Ihre gehosteten Anwendungen auflisten"
@@ -557,14 +557,17 @@
           "loading_file": "Datei {{ .Filename }} wird geladen",
           "compressing": "Das aktuelle Verzeichnis wird komprimiert.",
           "snapshot": "Snapshot Ihrer Anwendung wird erstellt...",
-          "uploading": "Commit an Ihre Anwendung ({{.Appid}}) wird gesendet..."
+          "uploading": "Commit an Ihre Anwendung ({{.Appid}}) wird gesendet...",
+          "snapshot_wait": "Der Snapshot dauert länger als üblich. Bis zu 5 Minuten wird darauf gewartet..."
         },
         "snapshot": {
           "failed": "Der Snapshot konnte nicht erstellt werden, daher wurde nichts committet. Um ohne Snapshot zu committen, führen Sie den Befehl ohne --snapshot erneut aus.",
           "pending": "Der Snapshot wird noch erstellt, daher wurde nichts committet: Ein Commit jetzt könnte die Dateien ändern, die er gerade sichert. In ein paar Minuten erscheint er in app snapshot list. Führen Sie den Befehl dann ohne --snapshot erneut aus.",
-          "taken": "Snapshot erstellt."
+          "taken": "Snapshot erstellt.",
+          "taken_version": "Snapshot erstellt, Version {{ .Version }}. Um diesen Commit rückgängig zu machen: squarecloud app rollback {{ .Id }} --version-id {{ .Version }}"
         },
-        "success": "Commit an Ihre Anwendung gesendet."
+        "success": "Commit an Ihre Anwendung gesendet.",
+        "too_large": "Das Zip ist {{ .Size }} groß, mehr als die 100 MB, die ein Commit annimmt. Es wurde nichts committet und kein Snapshot erstellt."
       },
       "upload": {
         "error": "Die Anwendung konnte nicht auf Square Cloud hochgeladen werden: {{ .Error }}",

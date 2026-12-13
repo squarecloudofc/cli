@@ -95,3 +95,33 @@ func TestVersionRowsUsesVersionID(t *testing.T) {
 		t.Fatalf("versionRows(app) = %v, want none: an ID is not a prefix", rows)
 	}
 }
+
+// A resource shared in a workspace ("<id>-<workspaceId>") is read from its own
+// listing: the account's holds only what the caller owns, so it listed none.
+func TestSnapshotListWorkspaceID(t *testing.T) {
+	var path string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "success", "response": []map[string]any{
+			{"name": "abc123_javascript_manual", "version_id": "v-1"},
+			{"name": "abc123_javascript_automatic", "version_id": "v-3"},
+		}})
+	}))
+	defer srv.Close()
+
+	f := &fakeCLI{api: squarecloud.New("test-key", squarecloud.WithBaseURL(srv.URL))}
+	cmd := NewSnapshotListCommand(f, squarecloud.SnapshotScopeApplications)
+	cmd.Flags().Bool("json", false, "")
+	cmd.SetArgs([]string{"abc123-ws1", "--json"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	var got []squarecloud.Snapshot
+	if err := json.Unmarshal(f.out.Bytes(), &got); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, f.out.String())
+	}
+	if path != "/apps/abc123-ws1/snapshots" || len(got) != 2 {
+		t.Fatalf("read %s and listed %d, want the app's own listing with both", path, len(got))
+	}
+}

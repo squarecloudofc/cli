@@ -28,6 +28,13 @@ func TestPickSnapshot(t *testing.T) {
 		snaps                 []squarecloud.Snapshot
 	}{
 		{name: "the newest by date", snaps: snaps, want: "v-new"},
+		// The daily automatic snapshot of the bad commit is newer than the one
+		// taken before it: the one taken on request wins.
+		{name: "a manual one over a newer automatic one", snaps: []squarecloud.Snapshot{
+			{Name: "a1_javascript_manual", VersionID: "v-before", Modified: at(1)},
+			{Name: "a1_javascript_automatic", VersionID: "v-after", Modified: at(4)},
+		}, want: "v-before"},
+		{name: "no manual one: the newest of any origin", snaps: snaps[:2], want: "v-legacy"},
 		{name: "a chosen version", snaps: snaps, versionID: "v-old", want: "v-old"},
 		{name: "an unknown version", snaps: snaps, versionID: "v-x"},
 		{name: "no snapshots"},
@@ -58,14 +65,14 @@ func TestRollbackCommand(t *testing.T) {
 		wantErr       string
 	}{
 		{
-			name: "the latest snapshot", listing: listing, args: []string{"a1", "--yes"},
-			wantRestore: map[string]string{"snapshotId": "a1_javascript_automatic", "versionId": "v-new"},
-			wantOut:     "2026-12-12 05:00:00 UTC",
-		},
-		{
-			name: "a chosen version", listing: listing, args: []string{"a1", "--yes", "--version-id", "v-old"},
+			name: "the latest snapshot taken on request", listing: listing, args: []string{"a1", "--yes"},
 			wantRestore: map[string]string{"snapshotId": "a1_javascript_manual", "versionId": "v-old"},
 			wantOut:     "2026-12-12 01:00:00 UTC",
+		},
+		{
+			name: "a chosen version", listing: listing, args: []string{"a1", "--yes", "--version-id", "v-new"},
+			wantRestore: map[string]string{"snapshotId": "a1_javascript_automatic", "versionId": "v-new"},
+			wantOut:     "2026-12-12 05:00:00 UTC",
 		},
 		{
 			name: "an unknown version", listing: listing, args: []string{"a1", "--yes", "--version-id", "v-x"},

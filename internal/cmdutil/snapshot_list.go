@@ -23,12 +23,12 @@ func NewSnapshotListCommand(squareCli cli.SquareCLI, scope squarecloud.SnapshotS
 		Annotations: map[string]string{"json": "true"},
 		Args:        cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			snapshots, err := squareCli.API().Account.Snapshots(cmd.Context(), scope)
+			snapshots, err := listSnapshots(cmd.Context(), squareCli.API(), scope, args)
 			if err != nil {
 				return err
 			}
 			if len(args) > 0 { // the JSON output honours the ID too
-				snapshots = slices.DeleteFunc(snapshots, func(s squarecloud.Snapshot) bool { return snapshotOwner(s.Name) != args[0] })
+				snapshots = slices.DeleteFunc(snapshots, func(s squarecloud.Snapshot) bool { return snapshotOwner(s.Name) != bareID(args[0]) })
 			}
 
 			if WantsJSON(cmd) {
@@ -55,7 +55,7 @@ func NewSnapshotListCommand(squareCli cli.SquareCLI, scope squarecloud.SnapshotS
 				}
 				fmt.Fprintln(w, strings.Join(headers, " \t "))
 
-				for _, row := range versionRows(snapshots, id) {
+				for _, row := range versionRows(snapshots, bareID(id)) {
 					fmt.Fprintln(w, strings.Join(row, " \t "))
 				}
 
@@ -113,6 +113,26 @@ func NewSnapshotListCommand(squareCli cli.SquareCLI, scope squarecloud.SnapshotS
 			return nil
 		},
 	}
+}
+
+// listSnapshots reads the account's snapshots, or for a resource shared in a
+// workspace ("<id>-<workspaceId>") that resource's own listing: the account's
+// holds only what the caller owns, so it listed nothing for a shared one.
+func listSnapshots(ctx context.Context, api *squarecloud.Client, scope squarecloud.SnapshotScope, args []string) ([]squarecloud.Snapshot, error) {
+	if len(args) == 0 || !strings.Contains(args[0], "-") {
+		return api.Account.Snapshots(ctx, scope)
+	}
+	if scope == squarecloud.SnapshotScopeDatabases {
+		return api.Databases.Snapshots.List(ctx, args[0])
+	}
+	return api.Apps.Snapshots.List(ctx, args[0])
+}
+
+// bareID drops the workspace part of "<id>-<workspaceId>": snapshot names carry
+// the bare ID, which is hex and never holds "-".
+func bareID(id string) string {
+	bare, _, _ := strings.Cut(id, "-")
+	return bare
 }
 
 // snapshotOwner returns the app/database ID a snapshot name belongs to:

@@ -165,7 +165,7 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `integration install` / `uninstall [--dry-run]` | Add or remove "Send to Square Cloud" in the Windows Explorer menu |
 | `zip` | Zip the current folder |
 | `upload` | Upload a new application (also `app upload`) |
-| `commit [app id] [--restart] [--path <dir>] [--snapshot]` | Commit the current dir or `--file` (also `app commit`); `--snapshot` takes a snapshot first (one of the plan's daily snapshots) and commits nothing if it fails |
+| `commit [app id] [--restart] [--path <dir>] [--snapshot]` | Commit the current dir or `--file` (also `app commit`); `--snapshot` takes a snapshot first (one of the plan's daily snapshots), waits up to 5 minutes for a slow one, prints its version for `app rollback --version-id`, and commits nothing if it fails |
 
 ### `app`
 
@@ -187,7 +187,7 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `app network dns/domain/analytics/errors/logs/performance/purge-cache` | DNS, custom domain & edge observability |
 | `app network outbound [id]` | Hosts the app connected to in the last 15 minutes, with connection counts (Manager role or higher in a workspace) |
 | `app snapshot list/create/restore` | Application snapshots |
-| `app rollback [id] [--version-id <id>]` | Restore the app's latest snapshot (or that version), after a confirmation |
+| `app rollback [id] [--version-id <id>]` | Restore the latest snapshot you took (else the latest automatic one), or that version, after a confirmation |
 
 ### `db`
 
@@ -241,7 +241,7 @@ Destructive commands (`delete`, `env replace`, `env remove --all`,
 `credentials reset`, `purge-cache`, `snapshot restore`, `rollback`, `file read -o` over an
 existing file, ...) ask for confirmation; pass `-y` to skip. Answering no, or running without a terminal (CI) and without `-y`,
 exits with code 1 and changes nothing. `snapshot list <id>` prints the
-version IDs that `snapshot restore` takes. Starting a running app or database (or stopping a stopped one) is
+version IDs that `snapshot restore` takes (for a workspace app or database too, by its `<id>-<workspaceId>`). Starting a running app or database (or stopping a stopped one) is
 reported as such, not as an error.
 
 A snapshot restore that takes longer than about 90 seconds keeps running on

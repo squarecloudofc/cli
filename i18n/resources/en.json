@@ -133,7 +133,7 @@
           "short": "Delete your application"
         },
         "rollback": {
-          "short": "Restore your application from its latest snapshot"
+          "short": "Restore your application from the latest snapshot you took, else the latest automatic one"
         },
         "list": {
           "short": "List all your hosted applications"
@@ -557,14 +557,17 @@
           "loading_file": "Loading the file {{ .Filename }}",
           "compressing": "Compressing the current directory.",
           "snapshot": "Taking a snapshot of your application...",
-          "uploading": "Committing to your application ({{.Appid}})..."
+          "uploading": "Committing to your application ({{.Appid}})...",
+          "snapshot_wait": "The snapshot is taking longer than usual. Waiting for it, up to 5 minutes..."
         },
         "snapshot": {
           "failed": "Couldn't take the snapshot, so nothing was committed. To commit without one, run the command again without --snapshot.",
           "pending": "The snapshot is still being taken, so nothing was committed: committing now could change the files it is saving. It shows up in app snapshot list in a few minutes. Then run the command again without --snapshot.",
-          "taken": "Snapshot taken."
+          "taken": "Snapshot taken.",
+          "taken_version": "Snapshot taken, version {{ .Version }}. To undo this commit: squarecloud app rollback {{ .Id }} --version-id {{ .Version }}"
         },
-        "success": "Committed to your application."
+        "success": "Committed to your application.",
+        "too_large": "The zip is {{ .Size }}, over the 100 MB a commit takes, so nothing was committed and no snapshot was taken."
       },
       "upload": {
         "error": "Couldn't upload the application to Square Cloud: {{ .Error }}",

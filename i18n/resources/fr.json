@@ -133,7 +133,7 @@
           "short": "Supprimer votre application"
         },
         "rollback": {
-          "short": "Restaurer votre application à partir de son snapshot le plus récent"
+          "short": "Restaurer votre application à partir du dernier snapshot que vous avez créé, sinon du dernier automatique"
         },
         "list": {
           "short": "Lister toutes vos applications hébergées"
@@ -557,14 +557,17 @@
           "loading_file": "Chargement du fichier {{ .Filename }}",
           "compressing": "Compression du dossier actuel.",
           "snapshot": "Création d’un snapshot de votre application...",
-          "uploading": "Envoi du commit à votre application ({{.Appid}})..."
+          "uploading": "Envoi du commit à votre application ({{.Appid}})...",
+          "snapshot_wait": "Le snapshot prend plus de temps que d’habitude. Attente, jusqu’à 5 minutes..."
         },
         "snapshot": {
           "failed": "Impossible de créer le snapshot, donc rien n’a été envoyé. Pour faire le commit sans snapshot, relancez la commande sans --snapshot.",
           "pending": "Le snapshot est encore en cours de création, donc rien n’a été envoyé : un commit maintenant pourrait modifier les fichiers qu’il enregistre. Il apparaîtra dans app snapshot list d’ici quelques minutes. Relancez ensuite la commande sans --snapshot.",
-          "taken": "Snapshot créé."
+          "taken": "Snapshot créé.",
+          "taken_version": "Snapshot créé, version {{ .Version }}. Pour annuler ce commit : squarecloud app rollback {{ .Id }} --version-id {{ .Version }}"
         },
-        "success": "Commit envoyé à votre application."
+        "success": "Commit envoyé à votre application.",
+        "too_large": "Le zip fait {{ .Size }}, au-delà des 100 MB qu’un commit accepte : rien n’a été envoyé et aucun snapshot n’a été créé."
       },
       "upload": {
         "error": "Impossible de téléverser l’application sur Square Cloud : {{ .Error }}",

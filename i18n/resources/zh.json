@@ -46,7 +46,7 @@
           "short": "删除您的应用"
         },
         "rollback": {
-          "short": "从最新快照恢复您的应用"
+          "short": "从您最后创建的快照（若无则为最新的自动快照）恢复您的应用"
         },
         "list": {
           "short": "列出您托管的所有应用"
@@ -452,14 +452,17 @@
           "loading_file": "正在加载文件 {{ .Filename }}",
           "compressing": "正在压缩当前目录。",
           "snapshot": "正在为您的应用创建快照...",
-          "uploading": "正在提交到您的应用（{{.Appid}}）..."
+          "uploading": "正在提交到您的应用（{{.Appid}}）...",
+          "snapshot_wait": "快照创建耗时比平时长。正在等待，最多 5 分钟..."
         },
         "snapshot": {
           "failed": "无法创建快照，因此未提交任何内容。如需不带快照提交，请去掉 --snapshot 重新运行该命令。",
           "pending": "快照仍在创建中，因此未提交任何内容：现在提交可能会改变它正在保存的文件。几分钟后它会出现在 app snapshot list 中，届时请去掉 --snapshot 重新运行该命令。",
-          "taken": "快照已创建。"
+          "taken": "快照已创建。",
+          "taken_version": "快照已创建，版本 {{ .Version }}。如需撤销此次提交：squarecloud app rollback {{ .Id }} --version-id {{ .Version }}"
         },
-        "success": "已提交到您的应用。"
+        "success": "已提交到您的应用。",
+        "too_large": "该 zip 为 {{ .Size }}，超过提交允许的 100 MB，因此未提交任何内容，也未创建快照。"
       },
       "upload": {
         "error": "无法将应用上传到 Square Cloud：{{ .Error }}",
