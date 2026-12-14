@@ -577,7 +577,25 @@
           "uploading": "Uploading the zip file to Square Cloud."
         },
         "success": "Application uploaded to Square Cloud!",
-        "access": "Open it at {{.Link}}"
+        "access": "Open it at {{.Link}}",
+        "invalid": {
+          "title": "Square Cloud would refuse this upload:",
+          "missing_config": "There is no squarecloud.app or squarecloud.config with content to upload. Create one with squarecloud init.",
+          "missing": "Add {{ .Key }} to {{ .File }}: it is required.",
+          "missing_main": "Add MAIN, the file that starts the app, to {{ .File }}, or set RUNTIME.",
+          "main_name": "MAIN can have up to 32 characters: letters, digits, _, ., / and -.",
+          "main_file": "MAIN is {{ .Main }}, which is not a file with content in this folder, or squarecloud.ignore leaves it out.",
+          "main_type": "The extension of {{ .Main }} doesn't tell Square Cloud the language: set RUNTIME.",
+          "runtime": "RUNTIME must be one of: {{ .List }}.",
+          "version": "VERSION must be recommended or latest.",
+          "dependency": "The project root needs one of these files, with content, that squarecloud.ignore doesn't leave out: {{ .Files }}.",
+          "memory": "MEMORY must be a number of MB from {{ .Min }} to {{ .Max }}.",
+          "memory_plan": "MEMORY is {{ .Memory }} MB, but your plan has {{ .Available }} MB free.",
+          "display_name": "DISPLAY_NAME must have 1 to 32 characters: letters without accents, digits, spaces, - and _.",
+          "description": "DESCRIPTION can have up to 280 characters.",
+          "start": "START can have up to 256 characters.",
+          "subdomain": "SUBDOMAIN can have up to 63 letters, digits and hyphens, and can't start or end with a hyphen."
+        }
       },
       "delete": {
         "confirm": "Delete the application {{ .Appid }}? This action is irreversible",
@@ -849,7 +867,7 @@
     "zip": {
       "failed": "Couldn't zip your application.",
       "success": "Your project was zipped to {{.Zip}}",
-      "legacy_ignore": "Reading {{ .File }}. Rename it to squarecloud.ignore, the name the CLI and the VS Code extension share.",
+      "legacy_ignore": "{{ .File }} is no longer read, so its rules don't apply: rename it to squarecloud.ignore.",
       "skipped_link": "Skipped {{ .Path }}: it is a link to a folder or a broken link.",
       "exists": "{{ .File }} already exists and couldn't be deleted: {{ .Error }}"
     },

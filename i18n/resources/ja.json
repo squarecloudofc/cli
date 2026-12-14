@@ -577,7 +577,25 @@
           "uploading": "ZIP ファイルを Square Cloud にアップロードしています。"
         },
         "success": "アプリケーションを Square Cloud にアップロードしました！",
-        "access": "{{.Link}} で開けます"
+        "access": "{{.Link}} で開けます",
+        "invalid": {
+          "title": "このアップロードは Square Cloud に拒否されます：",
+          "missing_config": "アップロードする内容のある squarecloud.app または squarecloud.config がありません。squarecloud init で作成してください。",
+          "missing": "{{ .File }} に {{ .Key }} を追加してください（必須です）。",
+          "missing_main": "{{ .File }} にアプリケーションを起動するファイル MAIN を追加するか、RUNTIME を設定してください。",
+          "main_name": "MAIN は 32 文字以内で、英字、数字、_、.、/、- のみ使用できます。",
+          "main_file": "MAIN の {{ .Main }} は、このフォルダ内の内容のあるファイルではないか、squarecloud.ignore で除外されています。",
+          "main_type": "{{ .Main }} の拡張子から Square Cloud は言語を判別できません。RUNTIME を設定してください。",
+          "runtime": "RUNTIME は次のいずれかにしてください：{{ .List }}。",
+          "version": "VERSION は recommended または latest にしてください。",
+          "dependency": "プロジェクトのルートに、内容があり squarecloud.ignore で除外されていない次のいずれかのファイルが必要です：{{ .Files }}。",
+          "memory": "MEMORY は {{ .Min }} から {{ .Max }} までの数値（MB）にしてください。",
+          "memory_plan": "MEMORY は {{ .Memory }} MB ですが、プランの空きは {{ .Available }} MB です。",
+          "display_name": "DISPLAY_NAME は 1 から 32 文字で、アクセントのない英字、数字、スペース、-、_ のみ使用できます。",
+          "description": "DESCRIPTION は 280 文字以内にしてください。",
+          "start": "START は 256 文字以内にしてください。",
+          "subdomain": "SUBDOMAIN は 63 文字以内の英字、数字、ハイフンで、先頭と末尾にハイフンは使用できません。"
+        }
       },
       "delete": {
         "confirm": "この操作は取り消せません。アプリケーション {{ .Appid }} を削除しますか？",
@@ -849,7 +867,7 @@
     "zip": {
       "failed": "アプリケーションを ZIP に圧縮できませんでした。",
       "success": "プロジェクトを {{.Zip}} に圧縮しました",
-      "legacy_ignore": "{{ .File }} を読み込んでいます。CLI と VS Code 拡張機能で共通のファイル名である squarecloud.ignore に名前を変更してください。",
+      "legacy_ignore": "{{ .File }} は読み込まれなくなったため、そのルールは適用されません。squarecloud.ignore に名前を変更してください。",
       "skipped_link": "{{ .Path }} はフォルダへのリンクかリンク切れのため、スキップしました。",
       "exists": "{{ .File }} はすでに存在し、削除できませんでした：{{ .Error }}"
     },

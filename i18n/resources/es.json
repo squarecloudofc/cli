@@ -472,7 +472,25 @@
           "uploading": "Subiendo el archivo zip a Square Cloud."
         },
         "success": "¡Aplicación subida a Square Cloud!",
-        "access": "Ábrela en {{.Link}}"
+        "access": "Ábrela en {{.Link}}",
+        "invalid": {
+          "title": "Square Cloud rechazaría esta subida:",
+          "missing_config": "No hay ningún squarecloud.app ni squarecloud.config con contenido para subir. Crea uno con squarecloud init.",
+          "missing": "Añade {{ .Key }} a {{ .File }}: es obligatorio.",
+          "missing_main": "Añade a {{ .File }} el MAIN, el archivo que inicia la aplicación, o define RUNTIME.",
+          "main_name": "MAIN puede tener hasta 32 caracteres: letras, números, _, ., / y -.",
+          "main_file": "MAIN es {{ .Main }}, que no es un archivo con contenido en esta carpeta, o squarecloud.ignore lo deja fuera.",
+          "main_type": "La extensión de {{ .Main }} no le indica a Square Cloud el lenguaje: define RUNTIME.",
+          "runtime": "RUNTIME debe ser uno de estos: {{ .List }}.",
+          "version": "VERSION debe ser recommended o latest.",
+          "dependency": "La raíz del proyecto necesita uno de estos archivos, con contenido y fuera de squarecloud.ignore: {{ .Files }}.",
+          "memory": "MEMORY debe ser un número de MB entre {{ .Min }} y {{ .Max }}.",
+          "memory_plan": "MEMORY es {{ .Memory }} MB, pero tu plan tiene {{ .Available }} MB libres.",
+          "display_name": "DISPLAY_NAME debe tener de 1 a 32 caracteres: letras sin tilde, números, espacios, - y _.",
+          "description": "DESCRIPTION puede tener hasta 280 caracteres.",
+          "start": "START puede tener hasta 256 caracteres.",
+          "subdomain": "SUBDOMAIN puede tener hasta 63 letras, números y guiones, sin empezar ni terminar con guion."
+        }
       },
       "delete": {
         "failed": "No se pudo eliminar tu aplicación",
@@ -688,7 +706,7 @@
     "zip": {
       "failed": "No se pudo comprimir tu aplicación.",
       "success": "Tu proyecto se comprimió en {{.Zip}}",
-      "legacy_ignore": "Leyendo {{ .File }}. Renómbralo a squarecloud.ignore, el nombre que usan la CLI y la extensión de VS Code.",
+      "legacy_ignore": "{{ .File }} ya no se lee, así que sus reglas no se aplican: renómbralo a squarecloud.ignore.",
       "skipped_link": "Se omitió {{ .Path }}: es un enlace a una carpeta o un enlace roto.",
       "exists": "{{ .File }} ya existe y no se pudo eliminar: {{ .Error }}"
     },

@@ -82,7 +82,7 @@ func TestConfirm(t *testing.T) {
 
 var realIsTerminal = isTerminal
 
-func TestZipProjectWarnsAboutLegacyIgnoreFile(t *testing.T) {
+func TestZipProjectSkipsAndReportsLegacyIgnoreFile(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{".squareignore": "secret.txt\n", "secret.txt": "x", "index.js": "x"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
@@ -108,7 +108,8 @@ func TestZipProjectWarnsAboutLegacyIgnoreFile(t *testing.T) {
 		names = append(names, e.Name)
 	}
 	slices.Sort(names)
-	if want := []string{".squareignore", "index.js"}; !slices.Equal(names, want) {
+	// Not read: its rules leave nothing out.
+	if want := []string{".squareignore", "index.js", "secret.txt"}; !slices.Equal(names, want) {
 		t.Errorf("entries = %q, want %q", names, want)
 	}
 

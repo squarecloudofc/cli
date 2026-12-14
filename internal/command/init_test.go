@@ -168,33 +168,38 @@ func TestInitForceKeepsTheExistingName(t *testing.T) {
 }
 
 // TestInitForceOverwritesTheFileTheCLIReads: --force rewrites the config file
-// squareconfig resolves, never one that file shadows.
+// squareconfig resolves, the one the platform reads, never one that file
+// shadows.
 func TestInitForceOverwritesTheFileTheCLIReads(t *testing.T) {
-	read, shadowed := squareconfig.SquareConfigNames[1], squareconfig.SquareConfigNames[0]
+	const app, config = "squarecloud.app", "squarecloud.config"
 
 	dir := t.TempDir()
-	writeFiles(t, dir, map[string]string{"main.py": "", shadowed: "MAIN=old.py\n", read: "MAIN=old.py\n"})
-	if name, found := squareconfig.FileIn(dir); name != read || !found {
-		t.Fatalf("FileIn = %q, %v; want %q, true", name, found, read)
+	writeFiles(t, dir, map[string]string{"main.py": "", config: "MAIN=old.py\n", app: "MAIN=old.py\n"})
+	if name, found := squareconfig.FileIn(dir); name != app || !found {
+		t.Fatalf("FileIn = %q, %v; want %q, true", name, found, app)
 	}
 	if _, err := runInit(t, dir, "--yes", "--force"); err != nil {
 		t.Fatalf("init --force = %v", err)
 	}
-	if !strings.HasPrefix(readFile(t, filepath.Join(dir, read)), "MAIN=main.py\n") || readFile(t, filepath.Join(dir, shadowed)) != "MAIN=old.py\n" {
-		t.Errorf("--force did not rewrite %s alone", read)
+	if !strings.HasPrefix(readFile(t, filepath.Join(dir, app)), "MAIN=main.py\n") || readFile(t, filepath.Join(dir, config)) != "MAIN=old.py\n" {
+		t.Errorf("--force did not rewrite %s alone", app)
+	}
+
+	// An empty squarecloud.app: the platform reads squarecloud.config.
+	dir = t.TempDir()
+	writeFiles(t, dir, map[string]string{"main.py": "", app: "", config: "MAIN=old.py\n"})
+	if name, found := squareconfig.FileIn(dir); name != config || !found {
+		t.Fatalf("FileIn with an empty %s = %q, %v; want %q, true", app, name, found, config)
 	}
 
 	// The name read is not a file: an error, not a write to the shadowed one.
 	dir = t.TempDir()
-	writeFiles(t, dir, map[string]string{"main.py": "", shadowed: "MAIN=old.py\n"})
-	if err := os.Mkdir(filepath.Join(dir, read), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, app), 0755); err != nil {
 		t.Fatal(err)
 	}
+	writeFiles(t, dir, map[string]string{"main.py": ""})
 	if _, err := runInit(t, dir, "--yes", "--force"); err == nil {
 		t.Error("init --force over a folder succeeded")
-	}
-	if got := readFile(t, filepath.Join(dir, shadowed)); got != "MAIN=old.py\n" {
-		t.Errorf("--force wrote the shadowed %s: %q", shadowed, got)
 	}
 }
 

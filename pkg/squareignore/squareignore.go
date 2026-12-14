@@ -12,14 +12,17 @@ import (
 	"strings"
 )
 
-// FileName is the ignore file in the project root.
+// FileName is the ignore file in the project root, the only one read.
 const FileName = "squarecloud.ignore"
 
-// LegacyFileNames are read, in this order, only when FileName is missing.
+// LegacyFileNames are older names that are no longer read. Load reports the
+// first one present when FileName is missing, so the caller can ask for a
+// rename.
 var LegacyFileNames = []string{".squareignore", ".squarecloudignore", "square.ignore"}
 
 // Defaults are applied before the file's rules, so "!yarn.lock" re-includes
-// one. Keep in sync with the extension's resources/squarecloud.ignore.
+// one. The extension's resources/squarecloud.ignore holds the same list, and
+// testdata/ignore-match.json, shared with it, checks both.
 var Defaults = []string{"node_modules", ".git", ".github", ".vscode", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"}
 
 // Matcher is a compiled rule list; the last rule matching a path decides.
@@ -31,24 +34,36 @@ type rule struct {
 	dirOnly bool
 }
 
-// Load reads FileName, or else the first legacy file, from dir. legacy names
-// the legacy file used, if any, so the caller can suggest renaming it.
+// Load reads FileName from dir; without it, only Defaults apply. legacy is
+// the first of LegacyFileNames in dir when FileName is missing: it is never
+// read, only reported, so the caller can ask for a rename.
 func Load(dir string) (m *Matcher, legacy string, err error) {
-	for _, name := range append([]string{FileName}, LegacyFileNames...) {
-		data, err := os.ReadFile(filepath.Join(dir, name))
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
+	data, err := os.ReadFile(filepath.Join(dir, FileName))
+	if errors.Is(err, fs.ErrNotExist) {
+		for _, name := range LegacyFileNames {
+			if _, err := os.Lstat(filepath.Join(dir, name)); err == nil {
+				return New(), name, nil
+			}
 		}
-		if err != nil {
-			return nil, "", err
-		}
-		if name != FileName {
-			legacy = name
-		}
-		content := strings.TrimPrefix(string(data), "\xef\xbb\xbf") // BOM from Windows editors
-		return New(strings.Split(content, "\n")...), legacy, nil
+		return New(), "", nil
 	}
-	return New(), "", nil
+	if err != nil {
+		return nil, "", err
+	}
+	content := strings.TrimPrefix(string(data), "\xef\xbb\xbf") // BOM from Windows editors
+	return New(strings.Split(content, "\n")...), "", nil
+}
+
+// Includes reports whether rel, a slash-separated path relative to the
+// project root, goes in the zip: no folder above it is ignored, and neither
+// is it. The question the zip's walk answers one level at a time.
+func (m *Matcher) Includes(rel string, isDir bool) bool {
+	for i := range len(rel) {
+		if rel[i] == '/' && m.Match(rel[:i], true) {
+			return false
+		}
+	}
+	return !m.Match(rel, isDir)
 }
 
 // New compiles Defaults followed by lines, each a gitignore pattern.

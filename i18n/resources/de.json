@@ -577,7 +577,25 @@
           "uploading": "Die ZIP-Datei wird auf Square Cloud hochgeladen."
         },
         "success": "Anwendung auf Square Cloud hochgeladen!",
-        "access": "Öffnen Sie sie unter {{.Link}}"
+        "access": "Öffnen Sie sie unter {{.Link}}",
+        "invalid": {
+          "title": "Square Cloud würde diesen Upload ablehnen:",
+          "missing_config": "Es gibt keine squarecloud.app oder squarecloud.config mit Inhalt zum Hochladen. Erstellen Sie eine mit squarecloud init.",
+          "missing": "Fügen Sie {{ .Key }} zu {{ .File }} hinzu: Der Eintrag ist erforderlich.",
+          "missing_main": "Fügen Sie {{ .File }} den Eintrag MAIN hinzu, die Datei, die die Anwendung startet, oder setzen Sie RUNTIME.",
+          "main_name": "MAIN darf bis zu 32 Zeichen haben: Buchstaben, Ziffern, _, ., / und -.",
+          "main_file": "MAIN ist {{ .Main }}, aber das ist keine Datei mit Inhalt in diesem Ordner, oder squarecloud.ignore lässt sie weg.",
+          "main_type": "Die Endung von {{ .Main }} verrät Square Cloud die Sprache nicht: Setzen Sie RUNTIME.",
+          "runtime": "RUNTIME muss einer dieser Werte sein: {{ .List }}.",
+          "version": "VERSION muss recommended oder latest sein.",
+          "dependency": "Das Projektverzeichnis braucht eine dieser Dateien, mit Inhalt und nicht von squarecloud.ignore weggelassen: {{ .Files }}.",
+          "memory": "MEMORY muss eine Zahl in MB zwischen {{ .Min }} und {{ .Max }} sein.",
+          "memory_plan": "MEMORY ist {{ .Memory }} MB, aber Ihr Plan hat nur {{ .Available }} MB frei.",
+          "display_name": "DISPLAY_NAME muss 1 bis 32 Zeichen haben: Buchstaben ohne Akzente, Ziffern, Leerzeichen, - und _.",
+          "description": "DESCRIPTION darf bis zu 280 Zeichen haben.",
+          "start": "START darf bis zu 256 Zeichen haben.",
+          "subdomain": "SUBDOMAIN darf bis zu 63 Buchstaben, Ziffern und Bindestriche haben und nicht mit einem Bindestrich beginnen oder enden."
+        }
       },
       "delete": {
         "confirm": "Anwendung {{ .Appid }} löschen? Diese Aktion kann nicht rückgängig gemacht werden",
@@ -849,7 +867,7 @@
     "zip": {
       "failed": "Ihre Anwendung konnte nicht als ZIP gepackt werden.",
       "success": "Ihr Projekt wurde als ZIP unter {{.Zip}} gespeichert",
-      "legacy_ignore": "{{ .File }} wird gelesen. Benennen Sie die Datei in squarecloud.ignore um, den Namen, den die CLI und die VS-Code-Erweiterung gemeinsam verwenden.",
+      "legacy_ignore": "{{ .File }} wird nicht mehr gelesen, seine Regeln gelten also nicht: Benennen Sie die Datei in squarecloud.ignore um.",
       "skipped_link": "{{ .Path }} übersprungen: Es ist ein Link auf einen Ordner oder ein defekter Link.",
       "exists": "{{ .File }} existiert bereits und konnte nicht gelöscht werden: {{ .Error }}"
     },

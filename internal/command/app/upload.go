@@ -55,6 +55,11 @@ func runUploadCommand(ctx context.Context, squareCli cli.SquareCLI, options *Upl
 
 	var file *os.File
 	if options.File == "" {
+		// What the platform would refuse fails here, not after a 100 MB upload.
+		if err := cmdutil.CheckUpload(ctx, squareCli, workDir); err != nil {
+			return err
+		}
+
 		fmt.Fprintln(progress, squareCli.I18n().T("commands.app.upload.states.compressing"))
 
 		file, err = cmdutil.ZipProject(squareCli, workDir)

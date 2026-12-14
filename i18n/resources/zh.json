@@ -472,7 +472,25 @@
           "uploading": "正在将 zip 文件上传到 Square Cloud。"
         },
         "success": "应用已上传到 Square Cloud！",
-        "access": "在 {{.Link}} 打开您的应用"
+        "access": "在 {{.Link}} 打开您的应用",
+        "invalid": {
+          "title": "Square Cloud 会拒绝这次上传：",
+          "missing_config": "没有可上传的、有内容的 squarecloud.app 或 squarecloud.config。请使用 squarecloud init 创建一个。",
+          "missing": "请在 {{ .File }} 中添加 {{ .Key }}：这是必填项。",
+          "missing_main": "请在 {{ .File }} 中添加 MAIN（启动应用的文件），或设置 RUNTIME。",
+          "main_name": "MAIN 最多 32 个字符，只能使用字母、数字、_、.、/ 和 -。",
+          "main_file": "MAIN 为 {{ .Main }}，但它不是此文件夹中有内容的文件，或已被 squarecloud.ignore 排除。",
+          "main_type": "Square Cloud 无法从 {{ .Main }} 的扩展名判断语言：请设置 RUNTIME。",
+          "runtime": "RUNTIME 必须是以下之一：{{ .List }}。",
+          "version": "VERSION 必须是 recommended 或 latest。",
+          "dependency": "项目根目录需要以下文件之一，且有内容、未被 squarecloud.ignore 排除：{{ .Files }}。",
+          "memory": "MEMORY 必须是 {{ .Min }} 到 {{ .Max }} 之间的 MB 数。",
+          "memory_plan": "MEMORY 为 {{ .Memory }} MB，但您的套餐只剩 {{ .Available }} MB 可用。",
+          "display_name": "DISPLAY_NAME 必须为 1 到 32 个字符：不带重音的字母、数字、空格、- 和 _。",
+          "description": "DESCRIPTION 最多 280 个字符。",
+          "start": "START 最多 256 个字符。",
+          "subdomain": "SUBDOMAIN 最多 63 个字母、数字和连字符，且不能以连字符开头或结尾。"
+        }
       },
       "delete": {
         "failed": "无法删除您的应用",
@@ -688,7 +706,7 @@
     "zip": {
       "failed": "无法压缩您的应用。",
       "success": "您的项目已压缩到 {{.Zip}}",
-      "legacy_ignore": "正在读取 {{ .File }}。请将其重命名为 squarecloud.ignore，这是 CLI 和 VS Code 扩展共用的文件名。",
+      "legacy_ignore": "{{ .File }} 已不再读取，其中的规则不会生效：请将其重命名为 squarecloud.ignore。",
       "skipped_link": "已跳过 {{ .Path }}：它是指向文件夹的链接或已失效的链接。",
       "exists": "{{ .File }} 已存在且无法删除：{{ .Error }}"
     },

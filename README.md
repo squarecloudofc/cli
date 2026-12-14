@@ -99,8 +99,20 @@ dist/
 .env
 ```
 
-Older names (`.squareignore`, `.squarecloudignore`, `square.ignore`) are
-still read when `squarecloud.ignore` is missing, with a warning to rename.
+Only `squarecloud.ignore` is read. Older names (`.squareignore`,
+`.squarecloudignore`, `square.ignore`) are not: without a
+`squarecloud.ignore`, the CLI notes the old file and asks you to rename it.
+
+## Config file
+
+With both `squarecloud.app` and `squarecloud.config` in a folder, the CLI and
+the VS Code extension read `squarecloud.app`, as Square Cloud does; an empty
+one gives way to `squarecloud.config`. Before zipping, `upload` checks that
+file as Square Cloud would and stops with every problem it finds: a missing
+`MEMORY`, `DISPLAY_NAME` or `VERSION`, `MAIN` missing from the upload, memory
+under the minimum (512 MB with `SUBDOMAIN`) or over your plan's free memory,
+an invalid `RUNTIME`, `SUBDOMAIN` or `DISPLAY_NAME`, and the dependency file
+the language needs (`package.json`, `requirements.txt`...).
 
 ## Logging in
 

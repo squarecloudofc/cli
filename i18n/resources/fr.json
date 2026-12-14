@@ -577,7 +577,25 @@
           "uploading": "Téléversement du fichier zip vers Square Cloud."
         },
         "success": "Application téléversée sur Square Cloud !",
-        "access": "Accédez-y à l’adresse {{.Link}}"
+        "access": "Accédez-y à l’adresse {{.Link}}",
+        "invalid": {
+          "title": "Square Cloud refuserait ce téléversement :",
+          "missing_config": "Aucun squarecloud.app ni squarecloud.config avec du contenu à téléverser. Créez-en un avec squarecloud init.",
+          "missing": "Ajoutez {{ .Key }} à {{ .File }} : ce paramètre est obligatoire.",
+          "missing_main": "Ajoutez à {{ .File }} le MAIN, le fichier qui démarre l’application, ou définissez RUNTIME.",
+          "main_name": "MAIN peut contenir jusqu’à 32 caractères : lettres, chiffres, _, ., / et -.",
+          "main_file": "MAIN vaut {{ .Main }}, qui n’est pas un fichier avec du contenu dans ce dossier, ou que squarecloud.ignore exclut.",
+          "main_type": "L’extension de {{ .Main }} n’indique pas le langage à Square Cloud : définissez RUNTIME.",
+          "runtime": "RUNTIME doit être l’une de ces valeurs : {{ .List }}.",
+          "version": "VERSION doit valoir recommended ou latest.",
+          "dependency": "La racine du projet doit contenir l’un de ces fichiers, non vide et non exclu par squarecloud.ignore : {{ .Files }}.",
+          "memory": "MEMORY doit être un nombre de Mo entre {{ .Min }} et {{ .Max }}.",
+          "memory_plan": "MEMORY vaut {{ .Memory }} Mo, mais votre plan n’a que {{ .Available }} Mo libres.",
+          "display_name": "DISPLAY_NAME doit contenir de 1 à 32 caractères : lettres sans accent, chiffres, espaces, - et _.",
+          "description": "DESCRIPTION peut contenir jusqu’à 280 caractères.",
+          "start": "START peut contenir jusqu’à 256 caractères.",
+          "subdomain": "SUBDOMAIN peut contenir jusqu’à 63 lettres, chiffres et tirets, sans commencer ni finir par un tiret."
+        }
       },
       "delete": {
         "confirm": "Supprimer l’application {{ .Appid }} ? Cette action est irréversible",
@@ -849,7 +867,7 @@
     "zip": {
       "failed": "Impossible de compresser votre application.",
       "success": "Votre projet a été compressé dans {{.Zip}}",
-      "legacy_ignore": "Lecture de {{ .File }}. Renommez-le en squarecloud.ignore, le nom commun à la CLI et à l’extension VS Code.",
+      "legacy_ignore": "{{ .File }} n’est plus lu, ses règles ne s’appliquent donc pas : renommez-le en squarecloud.ignore.",
       "skipped_link": "{{ .Path }} ignoré : c’est un lien vers un dossier ou un lien rompu.",
       "exists": "{{ .File }} existe déjà et n’a pas pu être supprimé : {{ .Error }}"
     },
