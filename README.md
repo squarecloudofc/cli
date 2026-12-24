@@ -1,12 +1,35 @@
-<div align="center">
-  <img alt="Square Cloud Banner" src="https://cdn.squarecloud.app/png/github-readme.png">
-</div>
+<p align="center">
+  <a href="https://docs.squarecloud.app/en/cli-reference/quickstart"><img alt="Square Cloud CLI: your whole cloud in the terminal" src="https://cdn.squarecloud.app/png/github/cover/cli.png" width="100%"></a>
+</p>
 
 <h1 align="center">Square Cloud CLI</h1>
 
-<p align="center">A command line application to manage your <a href="https://squarecloud.app" target="_blank">Square Cloud</a> applications, databases and workspaces.</p>
+<p align="center">Your whole cloud in the terminal. Deploy to <a href="https://squarecloud.app/en">Square Cloud</a>, the all-in-one cloud hosting platform, and manage applications, databases, files and workspaces without leaving the shell. For macOS, Linux and Windows.</p>
+
+<p align="center">
+  <a href="https://docs.squarecloud.app/en/cli-reference/quickstart">Documentation</a> ·
+  <a href="https://github.com/squarecloudofc/cli/releases">Releases</a> ·
+  <a href="https://www.npmjs.com/package/@squarecloud/cli">npm</a>
+</p>
+
+<table>
+<tr>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/cloud-dark.png"><img alt="A cloud that takes an upload" src="https://cdn.squarecloud.app/png/github/tile/cloud-light.png" width="100%"></picture><br><b>Deploy</b><br>One command sends the current folder.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/streams-dark.png"><img alt="Lines of a live log" src="https://cdn.squarecloud.app/png/github/tile/streams-light.png" width="100%"></picture><br><b>Logs</b><br>Follow every application from the shell.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/databases-dark.png"><img alt="A database cylinder" src="https://cdn.squarecloud.app/png/github/tile/databases-light.png" width="100%"></picture><br><b>Databases</b><br>Create, control and connect.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/blob-dark.png"><img alt="Stacks of stored files" src="https://cdn.squarecloud.app/png/github/tile/blob-light.png" width="100%"></picture><br><b>Blob Storage</b><br>Upload, list and share files.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/team-dark.png"><img alt="Three people" src="https://cdn.squarecloud.app/png/github/tile/team-light.png" width="100%"></picture><br><b>Workspaces</b><br>Work with your team.</td>
+<td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/tile/braces-dark.png"><img alt="Two braces" src="https://cdn.squarecloud.app/png/github/tile/braces-light.png" width="100%"></picture><br><b>JSON output</b><br>Made for scripts and CI.</td>
+</tr>
+</table>
+
+**On this page:** [Installation](#installation) · [Getting started](#getting-started) · [Ignoring files](#ignoring-files) · [Config file](#config-file) · [Logging in](#logging-in) · [Commands](#commands) · [Blob](#blob-1) · [Windows Explorer](#windows-explorer) · [Language](#language) · [Debugging](#debugging) · [Verifying a download](#verifying-a-download) · [Update](#update) · [Uninstall](#uninstall)
 
 ## Installation
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/cliinstall-dark.png"><img alt="Download, check and run" src="https://cdn.squarecloud.app/png/github/band/cliinstall-light.png" width="100%"></picture></p>
 
 macOS, Linux and WSL, without sudo:
 
@@ -43,22 +66,9 @@ With [npm](https://www.npmjs.com/package/@squarecloud/cli), on any system:
 npm install -g @squarecloud/cli
 ```
 
-### Verifying a download
-
-Every release signs `checksums.txt`, which lists the SHA-256 of every archive
-and package, with [cosign](https://docs.sigstore.dev/) keyless signing. To
-check a release by hand (this needs cosign v3 or later: from 3.3.0 on,
-releases are signed in its bundle format):
-
-```bash
-cosign verify-blob checksums.txt \
-  --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/squarecloudofc/cli/.github/workflows/release.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-sha256sum --ignore-missing -c checksums.txt
-```
-
 ## Getting started
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/clistart-dark.png"><img alt="From the terminal to an application online" src="https://cdn.squarecloud.app/png/github/band/clistart-light.png" width="100%"></picture></p>
 
 ```bash
 squarecloud auth login        # sign in through the browser
@@ -77,6 +87,8 @@ be a terminal (on Windows, stdin too); in CI or with output piped, the
 command exits 1 and asks for the ID instead.
 
 ## Ignoring files
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/ignore-dark.png"><img alt="The rules decide what goes into the zip" src="https://cdn.squarecloud.app/png/github/band/ignore-light.png" width="100%"></picture></p>
 
 `upload`, `commit` and `zip` leave out what `squarecloud.ignore`, in the
 project root, lists. It is the same file, with the same rules, that the
@@ -105,6 +117,8 @@ Only `squarecloud.ignore` is read. Older names (`.squareignore`,
 
 ## Config file
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/config-dark.png"><img alt="The configuration file sets how the application runs" src="https://cdn.squarecloud.app/png/github/band/config-light.png" width="100%"></picture></p>
+
 With both `squarecloud.app` and `squarecloud.config` in a folder, the CLI and
 the VS Code extension read `squarecloud.app`, as Square Cloud does; an empty
 one gives way to `squarecloud.config`. Before zipping, `upload` checks that
@@ -115,6 +129,8 @@ an invalid `RUNTIME`, `SUBDOMAIN` or `DISPLAY_NAME`, and the dependency file
 the language needs (`package.json`, `requirements.txt`...).
 
 ## Logging in
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/clilogin-dark.png"><img alt="Sign in through the browser and the key stays on your computer" src="https://cdn.squarecloud.app/png/github/band/clilogin-light.png" width="100%"></picture></p>
 
 `squarecloud auth login` shows a short code and opens
 <https://squarecloud.app/account/security/authorize> in your browser. Type the
@@ -166,6 +182,8 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 `SQUARECLOUD_API_KEY`, when set, wins over every profile.
 
 ## Commands
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/commands-dark.png"><img alt="Commands for applications, databases, files and workspaces" src="https://cdn.squarecloud.app/png/github/band/commands-light.png" width="100%"></picture></p>
 
 | Command | Description |
 | ------- | ----------- |
@@ -291,6 +309,8 @@ domain is ready once every other record is active.
 
 ## Blob
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/blobparts-dark.png"><img alt="A large file goes up in parallel parts" src="https://cdn.squarecloud.app/png/github/band/blobparts-light.png" width="100%"></picture></p>
+
 `blob upload` names the object after the file, without its extension (the
 service keeps the extension); `--name` picks another name. A file above
 90 MiB goes up in parts, six at a time, sized from the limits the service
@@ -316,6 +336,8 @@ An upload past your storage fails until you delete files or turn on overage
 in the dashboard; `blob stats` then shows the overage limit as the ceiling.
 
 ## Windows Explorer
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/explorer-dark.png"><img alt="A folder, its menu and the upload" src="https://cdn.squarecloud.app/png/github/band/explorer-light.png" width="100%"></picture></p>
 
 ```bash
 squarecloud integration install             # add the menu entry
@@ -372,7 +394,26 @@ command and `AUTORESTART`. It can also create a starter `squarecloud.ignore`.
 `--yes` takes the detected values without asking; an existing file is kept
 unless you pass `--force`.
 
+## Verifying a download
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/verify-dark.png"><img alt="The download, its checksum and the CLI" src="https://cdn.squarecloud.app/png/github/band/verify-light.png" width="100%"></picture></p>
+
+Every release signs `checksums.txt`, which lists the SHA-256 of every archive
+and package, with [cosign](https://docs.sigstore.dev/) keyless signing. To
+check a release by hand (this needs cosign v3 or later: from 3.3.0 on,
+releases are signed in its bundle format):
+
+```bash
+cosign verify-blob checksums.txt \
+  --bundle checksums.txt.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/squarecloudofc/cli/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+sha256sum --ignore-missing -c checksums.txt
+```
+
 ## Update
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.squarecloud.app/png/github/band/cliupdate-dark.png"><img alt="One command brings the new version" src="https://cdn.squarecloud.app/png/github/band/cliupdate-light.png" width="100%"></picture></p>
 
 ```bash
 squarecloud upgrade           # download the latest release and replace this binary
@@ -419,3 +460,22 @@ remove, and `uninstall` prints the command: `npm uninstall -g @squarecloud/cli`,
 build (`go run`, or `go build` without a version) is never deleted. A
 `PATH` line that `install.sh` added to your shell's startup file stays: other
 tools may use `~/.local/bin`.
+
+## Related tools
+
+- [GitHub Action](https://github.com/squarecloudofc/github-action): runs this CLI in a workflow, to deploy on every push.
+- [VS Code extension](https://github.com/squarecloudofc/vscode-extension): the same account, in the editor.
+- SDKs for [JavaScript and TypeScript](https://github.com/squarecloudofc/sdk-api-js), [Python](https://github.com/squarecloudofc/sdk-api-py) and [Go](https://github.com/squarecloudofc/sdk-api-go): the Square Cloud API from your own code.
+- [MCP server](https://docs.squarecloud.app/en/mcp/overview): lets an AI client work on your applications.
+
+## Contributing
+
+Issues and pull requests are welcome at [squarecloudofc/cli](https://github.com/squarecloudofc/cli). For help with your account or your applications, use [Square Cloud support](https://squarecloud.app/en/support).
+
+## License
+
+GNU Affero General Public License v3.0, see [LICENSE](LICENSE).
+
+<p align="center">
+  <a href="https://squarecloud.app/en/signup"><img alt="Square Cloud: all-in-one cloud hosting. Applications, databases, storage, network and AI in one place" src="https://cdn.squarecloud.app/png/github/cover/footer-en.png" width="100%"></a>
+</p>
