@@ -124,7 +124,7 @@ func newDomainCommand(squareCli cli.SquareCLI) *cobra.Command {
 	var appID string
 
 	cmd := &cobra.Command{
-		Use:   "domain <hostname>",
+		Use:   `domain <hostname|"@">`,
 		Short: squareCli.I18n().T("metadata.commands.app.network.domain.short"),
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -142,6 +142,10 @@ func newDomainCommand(squareCli cli.SquareCLI) *cobra.Command {
 				return err
 			}
 
+			if args[0] == "@" {
+				fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, squareCli.I18n().T("commands.app.network.domain.removed"))
+				return nil
+			}
 			fmt.Fprintf(squareCli.Out(), "%s %s\n", ui.CheckMark, squareCli.I18n().T("commands.app.network.domain.success", map[string]any{"Domain": args[0]}))
 			fmt.Fprintln(squareCli.Out(), squareCli.I18n().T("commands.app.network.domain.hint"))
 			return nil

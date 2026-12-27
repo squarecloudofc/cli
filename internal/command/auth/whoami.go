@@ -20,8 +20,7 @@ func NewWhoamiCommand(squareCli cli.SquareCLI) *cobra.Command {
 		Annotations: map[string]string{"json": "true"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			me, err := squareCli.API().Account.Me(cmd.Context())
-			if err != nil || me.User.Name == "" {
-				fmt.Fprintln(squareCli.Err(), squareCli.I18n().T("commands.whoami.none"))
+			if err != nil {
 				return err
 			}
 			self := me.User

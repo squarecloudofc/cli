@@ -33,6 +33,9 @@ var codeHints = map[string]string{
 	squarecloud.CodeClusterMaintenanceTryLater: "errors.api.cluster_maintenance",
 	squarecloud.CodeDailyRestoresLimitReached:  "errors.api.daily_restores_limit",
 	squarecloud.CodeDailySnapshotsLimitReached: "errors.api.daily_snapshots_limit",
+	squarecloud.CodeDestinationExists:          "errors.api.destination_exists",
+	squarecloud.CodeSnapshotTooLarge:           "errors.api.snapshot_too_large",
+	squarecloud.CodeTwoFactorRequired:          "errors.api.two_factor_required",
 	// A key from before the CLI asked for a scope (blob:* came in 3.2).
 	squarecloud.CodeMissingScope: "errors.api.missing_scope",
 	// Blob's answer to an upload past the included storage plus overage.
@@ -76,6 +79,10 @@ func Hint(squareCli SquareCLI, err error) string {
 	// 403 for a workspace role, and keeps its own message.
 	if apiErr.Status == http.StatusUnauthorized && apiErr.Code == squarecloud.CodePermissionDenied {
 		return squareCli.I18n().T("errors.api.blob_no_plan")
+	}
+	// The message holds the TXT record to create, which no translation can.
+	if apiErr.Code == squarecloud.CodeDomainNotVerified {
+		return squareCli.I18n().T("errors.api.domain_not_verified", map[string]any{"Message": apiErr.Message})
 	}
 	if key, ok := codeHints[apiErr.Code]; ok {
 		return squareCli.I18n().T(key)

@@ -18,7 +18,11 @@
       "daily_snapshots_limit": "您已达到套餐每日快照次数上限。现在重试也无济于事，请稍后再试。",
       "missing_scope": "你的 API 密钥缺少此命令所需的权限。请运行 squarecloud auth login，获取具有该权限的新密钥。",
       "blob_no_plan": "Square Cloud Blob 需要有效套餐。请在 https://squarecloud.app/pricing 选择套餐后再试。",
-      "storage_quota_exceeded": "您的 Blob 存储空间已满。请删除不再需要的文件，或在控制台中开启超额用量以存储更多内容。"
+      "storage_quota_exceeded": "您的 Blob 存储空间已满。请删除不再需要的文件，或在控制台中开启超额用量以存储更多内容。",
+      "destination_exists": "新路径下已有内容，移动操作不会替换它。请换一个路径，或先删除现有内容。",
+      "snapshot_too_large": "文件总大小超过 10 GB，即快照的上限。请删除或缩小最大的文件后重试。",
+      "two_factor_required": "此工作区要求启用两步验证，而您的账户尚未启用。请在 https://squarecloud.app/account/security 启用后重试。",
+      "domain_not_verified": "该域名首次在您的账户中使用，请先证明它归您所有。{{ .Message }}"
     },
     "confirm": {
       "no_tty": "无法请求确认：当前不是交互式终端。请加上 --yes (-y) 重新运行该命令以确认，或在终端中运行。",
@@ -170,7 +174,7 @@
             "short": "查看您的自定义域名所需的 DNS 记录"
           },
           "domain": {
-            "short": "设置您应用的自定义域名"
+            "short": "设置您应用的自定义域名，或用 \"@\" 移除"
           },
           "analytics": {
             "short": "查看您应用的边缘分析"
@@ -404,7 +408,7 @@
       "db_name": "数据库名称（1-32 个字符）",
       "db_memory": "分配的内存（MB）",
       "db_type": "引擎：mongo、mysql、redis 或 postgres",
-      "db_version": "引擎版本",
+      "db_version": "引擎版本，例如 PostgreSQL 的 18（若版本不可用，则创建最新版本）",
       "db_new_name": "新的数据库名称",
       "db_new_memory": "新的分配内存（MB）",
       "no_wait": "不等待在后台继续进行的恢复",
@@ -604,7 +608,8 @@
         },
         "domain": {
           "success": "自定义域名 {{ .Domain }} 已成功配置",
-          "hint": "运行 'squarecloud app network dns' 查看需要创建的 DNS 记录。"
+          "hint": "运行 'squarecloud app network dns' 查看需要创建的 DNS 记录。",
+          "removed": "自定义域名已移除"
         },
         "analytics": {
           "empty": "所请求的时间范围内暂无分析数据",
@@ -710,9 +715,6 @@
       "skipped_link": "已跳过 {{ .Path }}：它是指向文件夹的链接或已失效的链接。",
       "exists": "{{ .File }} 已存在且无法删除：{{ .Error }}"
     },
-    "whoami": {
-      "none": "您尚未登录任何 Square Cloud 账户。"
-    },
     "snapshot": {
       "list": {
         "empty": "您的账户中没有任何快照"
@@ -815,14 +817,11 @@
         "memory": "内存（MB，至少 {{ .Min }}）",
         "subdomain": "子域名",
         "start": "自定义启动命令（可选）",
-        "autorestart": "停止时自动重启吗？",
+        "autorestart": "崩溃时自动重启吗？",
         "ignore": "同时创建 {{ .File }} 吗？"
       },
       "invalid": {
-        "main": "请选择此文件夹中的文件。",
-        "name": "请使用 1 到 32 个字符。",
-        "memory": "请输入以 MB 为单位的整数，至少 {{ .Min }}。",
-        "subdomain": "只能使用字母、数字和连字符（最多 63 个）。"
+        "main": "请选择此文件夹中的文件。"
       }
     },
     "upgrade": {
@@ -884,7 +883,7 @@
         "storage": "存储空间：已使用 {{ .Used }}，套餐包含 {{ .Included }}",
         "storage_overage": "存储空间：已使用 {{ .Used }}，上限 {{ .Limit }}（套餐包含 {{ .Included }}，另加超额用量）",
         "overage_suspended": "由于有一张超额用量账单尚未支付，超额用量已暂停。付清之前，上传将以套餐包含的存储空间为上限。",
-        "downloads": "今日下载：{{ .Bytes }}{{ if .LimitBytes }} / {{ .LimitBytes }}{{ end }}，{{ .Count }} / {{ .LimitCount }} 次（{{ .Resets }} 重置）"
+        "downloads": "今日下载：{{ .Bytes }} / {{ .LimitBytes }}，{{ .Count }} / {{ .LimitCount }} 次（{{ .Resets }} 重置）"
       }
     },
     "integration": {

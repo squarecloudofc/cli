@@ -18,7 +18,11 @@
       "daily_snapshots_limit": "Alcanzaste el límite diario de snapshots de tu plan. Reintentar ahora no servirá: inténtalo más tarde.",
       "missing_scope": "Tu clave de API no tiene el permiso que necesita este comando. Ejecuta squarecloud auth login para obtener una clave nueva que lo tenga.",
       "blob_no_plan": "Square Cloud Blob necesita un plan activo. Elige uno en https://squarecloud.app/pricing e inténtalo de nuevo.",
-      "storage_quota_exceeded": "Tu almacenamiento de Blob está lleno. Elimina los archivos que ya no necesites o activa el excedente en el panel para guardar más."
+      "storage_quota_exceeded": "Tu almacenamiento de Blob está lleno. Elimina los archivos que ya no necesites o activa el excedente en el panel para guardar más.",
+      "destination_exists": "Ya existe algo en la nueva ruta, y mover nunca lo reemplaza. Elige otra ruta o elimina primero lo que hay allí.",
+      "snapshot_too_large": "Los archivos suman más de 10 GB, el máximo que admite un snapshot. Elimina o reduce los más grandes e inténtalo de nuevo.",
+      "two_factor_required": "Este espacio de trabajo exige la verificación en dos pasos, y tu cuenta no la tiene activada. Actívala en https://squarecloud.app/account/security e inténtalo de nuevo.",
+      "domain_not_verified": "Este dominio es nuevo en tu cuenta, así que primero demuestra que es tuyo. {{ .Message }}"
     },
     "confirm": {
       "no_tty": "No se puede pedir confirmación: esta no es una terminal interactiva. Ejecuta el comando de nuevo con --yes (-y) para confirmar, o ejecútalo en una terminal.",
@@ -170,7 +174,7 @@
             "short": "Consulta los registros DNS necesarios para tu dominio personalizado"
           },
           "domain": {
-            "short": "Define el dominio personalizado de tu aplicación"
+            "short": "Define el dominio personalizado de tu aplicación, o quítalo con \"@\""
           },
           "analytics": {
             "short": "Consulta las analíticas del edge de tu aplicación"
@@ -404,7 +408,7 @@
       "db_name": "Nombre de la base de datos (1-32 caracteres)",
       "db_memory": "Memoria asignada en MB",
       "db_type": "Motor: mongo, mysql, redis o postgres",
-      "db_version": "Versión del motor",
+      "db_version": "Versión del motor, como 18 para PostgreSQL (una que no esté disponible crea la más reciente)",
       "db_new_name": "Nuevo nombre de la base de datos",
       "db_new_memory": "Nueva memoria asignada en MB",
       "no_wait": "No esperes a una restauración que sigue en segundo plano",
@@ -604,7 +608,8 @@
         },
         "domain": {
           "success": "Dominio personalizado {{ .Domain }} configurado con éxito",
-          "hint": "Ejecuta 'squarecloud app network dns' para ver los registros DNS que debes crear."
+          "hint": "Ejecuta 'squarecloud app network dns' para ver los registros DNS que debes crear.",
+          "removed": "Dominio personalizado eliminado"
         },
         "analytics": {
           "empty": "No hay datos de analíticas para el período solicitado",
@@ -710,9 +715,6 @@
       "skipped_link": "Se omitió {{ .Path }}: es un enlace a una carpeta o un enlace roto.",
       "exists": "{{ .File }} ya existe y no se pudo eliminar: {{ .Error }}"
     },
-    "whoami": {
-      "none": "No has iniciado sesión en ninguna cuenta de Square Cloud."
-    },
     "snapshot": {
       "list": {
         "empty": "No se encontraron snapshots en tu cuenta"
@@ -815,14 +817,11 @@
         "memory": "Memoria en MB (mínimo {{ .Min }})",
         "subdomain": "Subdominio",
         "start": "Comando de inicio personalizado (opcional)",
-        "autorestart": "¿Reiniciar automáticamente si se detiene?",
+        "autorestart": "¿Reiniciar automáticamente si falla?",
         "ignore": "¿Crear también un {{ .File }}?"
       },
       "invalid": {
-        "main": "Elige un archivo dentro de esta carpeta.",
-        "name": "Usa de 1 a 32 caracteres.",
-        "memory": "Usa un número entero de MB, mínimo {{ .Min }}.",
-        "subdomain": "Usa solo letras, números y guiones (hasta 63)."
+        "main": "Elige un archivo dentro de esta carpeta."
       }
     },
     "upgrade": {
@@ -884,7 +883,7 @@
         "storage": "Almacenamiento: {{ .Used }} usados de los {{ .Included }} de tu plan",
         "storage_overage": "Almacenamiento: {{ .Used }} usados de hasta {{ .Limit }} ({{ .Included }} de tu plan, más el excedente)",
         "overage_suspended": "El excedente está en pausa porque hay una factura de excedente sin pagar. Las subidas se detienen en el almacenamiento de tu plan hasta que se pague.",
-        "downloads": "Descargas de hoy: {{ .Bytes }}{{ if .LimitBytes }} de {{ .LimitBytes }}{{ end }} · {{ .Count }} de {{ .LimitCount }} · se reinicia a las {{ .Resets }}"
+        "downloads": "Descargas de hoy: {{ .Bytes }} de {{ .LimitBytes }} · {{ .Count }} de {{ .LimitCount }} · se reinicia a las {{ .Resets }}"
       }
     },
     "integration": {

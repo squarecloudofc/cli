@@ -236,7 +236,7 @@ func TestUploadChunkedAborts(t *testing.T) {
 	}
 }
 
-// Only what is safe to repeat is retried (SDK standard §4.1).
+// Only what is safe to repeat is retried.
 func TestRetryPolicy(t *testing.T) {
 	cases := []struct {
 		name      string

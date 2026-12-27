@@ -18,7 +18,11 @@
       "daily_snapshots_limit": "Você atingiu o limite diário de snapshots do seu plano. Tentar de novo agora não resolve: tente mais tarde.",
       "missing_scope": "Sua chave de API não tem a permissão de que este comando precisa. Execute squarecloud auth login para obter uma chave nova que a tenha.",
       "blob_no_plan": "O Square Cloud Blob precisa de um plano ativo. Escolha um em https://squarecloud.app/pricing e tente novamente.",
-      "storage_quota_exceeded": "Seu armazenamento do Blob está cheio. Exclua arquivos de que não precisa mais ou ative o excedente no painel para guardar mais."
+      "storage_quota_exceeded": "Seu armazenamento do Blob está cheio. Exclua arquivos de que não precisa mais ou ative o excedente no painel para guardar mais.",
+      "destination_exists": "Já existe algo no novo caminho, e mover nunca substitui o que está lá. Escolha outro caminho ou exclua antes o que existe.",
+      "snapshot_too_large": "Os arquivos somam mais de 10 GB, o máximo que um snapshot comporta. Exclua ou reduza os maiores e tente de novo.",
+      "two_factor_required": "Este workspace exige a verificação em duas etapas, e a sua conta não a tem ativada. Ative em https://squarecloud.app/account/security e tente de novo.",
+      "domain_not_verified": "Este domínio é novo na sua conta, então comprove antes que ele é seu. {{ .Message }}"
     },
     "confirm": {
       "no_tty": "Não foi possível pedir confirmação: este não é um terminal interativo. Execute o comando novamente com --yes (-y) para confirmar ou execute-o em um terminal.",
@@ -257,7 +261,7 @@
             "short": "Veja os registros DNS necessários para o seu domínio personalizado"
           },
           "domain": {
-            "short": "Defina o domínio personalizado da sua aplicação"
+            "short": "Defina o domínio personalizado da sua aplicação ou remova-o com \"@\""
           },
           "analytics": {
             "short": "Veja o analytics da edge da sua aplicação"
@@ -483,7 +487,7 @@
       "db_name": "Nome do banco de dados (1-32 caracteres)",
       "db_memory": "Memória alocada em MB",
       "db_type": "Mecanismo: mongo, mysql, redis ou postgres",
-      "db_version": "Versão do mecanismo",
+      "db_version": "Versão do mecanismo, como 18 para PostgreSQL (uma que não esteja disponível cria a mais recente)",
       "db_new_name": "Novo nome do banco de dados",
       "db_new_memory": "Nova memória alocada em MB",
       "no_wait": "Não espere por uma restauração que continua em segundo plano",
@@ -521,9 +525,6 @@
     }
   },
   "commands": {
-    "whoami": {
-      "none": "Você não está logado em nenhuma conta da Square Cloud."
-    },
     "snapshot": {
       "list": {
         "empty": "Nenhum snapshot encontrado na sua conta"
@@ -708,7 +709,8 @@
         },
         "domain": {
           "success": "Domínio personalizado {{ .Domain }} configurado com sucesso",
-          "hint": "Execute 'squarecloud app network dns' para ver os registros DNS que você precisa criar."
+          "hint": "Execute 'squarecloud app network dns' para ver os registros DNS que você precisa criar.",
+          "removed": "Domínio personalizado removido"
         },
         "analytics": {
           "empty": "Nenhum dado de analytics para o intervalo solicitado",
@@ -894,14 +896,11 @@
         "memory": "Memória em MB (no mínimo {{ .Min }})",
         "subdomain": "Subdomínio",
         "start": "Comando de inicialização personalizado (opcional)",
-        "autorestart": "Reiniciar automaticamente se parar?",
+        "autorestart": "Reiniciar automaticamente se ela cair?",
         "ignore": "Criar também um {{ .File }}?"
       },
       "invalid": {
-        "main": "Escolha um arquivo dentro desta pasta.",
-        "name": "Use de 1 a 32 caracteres.",
-        "memory": "Use um número inteiro de MB, no mínimo {{ .Min }}.",
-        "subdomain": "Use apenas letras, números e hífens (até 63)."
+        "main": "Escolha um arquivo dentro desta pasta."
       }
     },
     "upgrade": {
@@ -963,7 +962,7 @@
         "storage": "Armazenamento: {{ .Used }} usados dos {{ .Included }} do seu plano",
         "storage_overage": "Armazenamento: {{ .Used }} usados de até {{ .Limit }} ({{ .Included }} do seu plano, mais o excedente)",
         "overage_suspended": "O excedente está pausado porque há uma fatura de excedente em aberto. Os envios param no armazenamento do seu plano até ela ser paga.",
-        "downloads": "Downloads hoje: {{ .Bytes }}{{ if .LimitBytes }} de {{ .LimitBytes }}{{ end }} · {{ .Count }} de {{ .LimitCount }} · reinicia às {{ .Resets }}"
+        "downloads": "Downloads hoje: {{ .Bytes }} de {{ .LimitBytes }} · {{ .Count }} de {{ .LimitCount }} · reinicia às {{ .Resets }}"
       }
     },
     "integration": {

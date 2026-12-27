@@ -2,6 +2,7 @@ package command
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 	"github.com/squarecloudofc/cli/i18n"
@@ -22,18 +24,12 @@ import (
 	"github.com/squarecloudofc/cli/pkg/squareignore"
 )
 
-// Minimum MEMORY, in MB, the platform accepts for each kind of app.
-const (
-	minMemoryBot  = 256
-	minMemorySite = 512
-)
-
 // ignoreTemplate is the squarecloud.ignore init offers; squareignore.Defaults
 // already apply on top of it.
 const ignoreTemplate = "*.log\n.venv/\nvenv/\n__pycache__/\n"
 
 var (
-	subdomainRe    = regexp.MustCompile(`^[a-zA-Z0-9-]{1,63}$`)
+	notNameRe      = regexp.MustCompile(`[^\w\- ]+`)
 	notSubdomainRe = regexp.MustCompile(`[^a-z0-9]+`)
 )
 
@@ -129,12 +125,9 @@ func NewInitCommand(squareCli cli.SquareCLI) *cobra.Command {
 func detectConfig(dir string) appConfig {
 	main, site := detectMain(dir)
 	name := filepath.Base(dir)
-	if len([]rune(name)) > 32 {
-		name = string([]rune(name)[:32])
-	}
-	cfg := appConfig{Main: main, Site: site, DisplayName: name, Subdomain: subdomainFrom(name), Memory: minMemoryBot}
+	cfg := appConfig{Main: main, Site: site, DisplayName: displayNameFrom(name), Subdomain: subdomainFrom(name), Memory: cmdutil.MinMemory}
 	if site {
-		cfg.Memory = minMemorySite
+		cfg.Memory = cmdutil.MinSiteMemory
 	}
 	return cfg
 }
@@ -201,9 +194,37 @@ func detectMain(dir string) (main string, site bool) {
 	return "", false
 }
 
+// displayNameFrom turns a folder name into a DISPLAY_NAME the platform takes:
+// "São Paulo.v2" is "Sao Paulo-v2", and a name with nothing to keep is "app".
+func displayNameFrom(name string) string {
+	s := strings.TrimLeft(notNameRe.ReplaceAllString(unaccent(name), "-"), "- ")
+	return cmp.Or(strings.TrimRight(s[:min(len(s), 32)], "- "), "app")
+}
+
+// unaccent drops the accents of Latin letters, which neither DISPLAY_NAME nor
+// SUBDOMAIN takes. ponytail: the letters of the languages the CLI speaks;
+// golang.org/x/text/unicode/norm covers the rest if anyone asks.
+func unaccent(s string) string {
+	const plain = "aaaaaceeeeiiiinooooouuuu"
+	accented := []rune("áàâãäçéèêëíìîïñóòôõöúùûü")
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Mn, r) { // macOS keeps the accent as its own rune
+			return -1
+		}
+		i := slices.Index(accented, unicode.ToLower(r))
+		switch {
+		case i < 0:
+			return r
+		case unicode.IsUpper(r):
+			return unicode.ToUpper(rune(plain[i]))
+		}
+		return rune(plain[i])
+	}, s)
+}
+
 // subdomainFrom turns a folder name into a valid subdomain, or "".
 func subdomainFrom(name string) string {
-	s := strings.Trim(notSubdomainRe.ReplaceAllString(strings.ToLower(name), "-"), "-")
+	s := strings.Trim(notSubdomainRe.ReplaceAllString(strings.ToLower(unaccent(name)), "-"), "-")
 	if len(s) > 63 {
 		s = strings.Trim(s[:63], "-")
 	}
@@ -241,13 +262,17 @@ func (p prompter) ask(question, def string) (string, error) {
 	return def, nil
 }
 
-// askValid asks until valid accepts the answer, printing invalid after each
-// rejected one.
-func (p prompter) askValid(question, def, invalid string, valid func(string) bool) (string, error) {
+// askValid asks until check has nothing against the answer, printing what it
+// says after each rejected one.
+func (p prompter) askValid(question, def string, check func(string) (invalid string)) (string, error) {
 	for {
 		answer, err := p.ask(question, def)
-		if err != nil || valid(answer) {
+		if err != nil {
 			return answer, err
+		}
+		invalid := check(answer)
+		if invalid == "" {
+			return answer, nil
 		}
 		fmt.Fprintf(p.w, "%s %s\n", ui.XMark, invalid)
 	}
@@ -277,50 +302,64 @@ func (p prompter) yesNo(question string, def bool) (bool, error) {
 }
 
 // askConfig walks through the fields of cfg, its detected values as
-// defaults.
+// defaults. It takes what upload takes, with the same messages.
 func (p prompter) askConfig(dir string, cfg appConfig) (appConfig, error) {
 	t := p.t
 	var err error
-
-	inProject := func(s string) bool {
-		rel := filepath.Clean(s)
-		return filepath.IsLocal(rel) && fileExists(filepath.Join(dir, rel))
+	rule := func(valid func(string) bool, key string) func(string) string {
+		return func(s string) string {
+			if valid(s) {
+				return ""
+			}
+			return t.T(key)
+		}
 	}
-	if cfg.Main, err = p.askValid(t.T("commands.init.ask.main"), cfg.Main, t.T("commands.init.invalid.main"), inProject); err != nil {
+
+	if cfg.Main, err = p.askValid(t.T("commands.init.ask.main"), cfg.Main, func(s string) string {
+		rel := filepath.Clean(s)
+		switch {
+		case !filepath.IsLocal(rel) || !fileExists(filepath.Join(dir, rel)):
+			return t.T("commands.init.invalid.main")
+		case !cmdutil.ValidMain(filepath.ToSlash(rel)):
+			return t.T("commands.app.upload.invalid.main_name")
+		}
+		return ""
+	}); err != nil {
 		return cfg, err
 	}
 	cfg.Main = filepath.ToSlash(filepath.Clean(cfg.Main))
 
-	if cfg.DisplayName, err = p.askValid(t.T("commands.init.ask.name"), cfg.DisplayName, t.T("commands.init.invalid.name"), func(s string) bool {
-		return s != "" && len([]rune(s)) <= 32
-	}); err != nil {
+	if cfg.DisplayName, err = p.askValid(t.T("commands.init.ask.name"), cfg.DisplayName,
+		rule(cmdutil.ValidDisplayName, "commands.app.upload.invalid.display_name")); err != nil {
 		return cfg, err
 	}
 
 	if cfg.Site, err = p.yesNo(t.T("commands.init.ask.site"), cfg.Site); err != nil {
 		return cfg, err
 	}
-	minimum := minMemoryBot
+	minimum := cmdutil.MinMemory
 	if cfg.Site {
-		minimum = minMemorySite
+		minimum = cmdutil.MinSiteMemory
 	}
-	memory, err := p.askValid(t.T("commands.init.ask.memory", map[string]any{"Min": minimum}), strconv.Itoa(max(cfg.Memory, minimum)),
-		t.T("commands.init.invalid.memory", map[string]any{"Min": minimum}), func(s string) bool {
-			n, err := strconv.Atoi(s)
-			return err == nil && n >= minimum
-		})
+	memory, err := p.askValid(t.T("commands.init.ask.memory", map[string]any{"Min": minimum}), strconv.Itoa(max(cfg.Memory, minimum)), func(s string) string {
+		if n, err := strconv.Atoi(s); err != nil || n < minimum || n > cmdutil.MaxMemory {
+			return t.T("commands.app.upload.invalid.memory", map[string]any{"Min": minimum, "Max": cmdutil.MaxMemory})
+		}
+		return ""
+	})
 	if err != nil {
 		return cfg, err
 	}
 	cfg.Memory, _ = strconv.Atoi(memory)
 
 	if cfg.Site {
-		if cfg.Subdomain, err = p.askValid(t.T("commands.init.ask.subdomain"), cfg.Subdomain, t.T("commands.init.invalid.subdomain"), subdomainRe.MatchString); err != nil {
+		if cfg.Subdomain, err = p.askValid(t.T("commands.init.ask.subdomain"), cfg.Subdomain,
+			rule(cmdutil.ValidSubdomain, "commands.app.upload.invalid.subdomain")); err != nil {
 			return cfg, err
 		}
 	}
 
-	if cfg.Start, err = p.ask(t.T("commands.init.ask.start"), ""); err != nil {
+	if cfg.Start, err = p.askValid(t.T("commands.init.ask.start"), "", rule(cmdutil.ValidStart, "commands.app.upload.invalid.start")); err != nil {
 		return cfg, err
 	}
 	cfg.AutoRestart, err = p.yesNo(t.T("commands.init.ask.autorestart"), false)

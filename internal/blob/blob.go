@@ -102,8 +102,7 @@ type Stats struct {
 	} `json:"overage"`
 	// Downloads is today's use of the daily download limit (download links
 	// and S3 reads; public URLs don't count). LimitBytes is a multiple of the
-	// stored bytes, so 0 while nothing is stored. ResetsAt is the next 00:00
-	// UTC, RFC 3339.
+	// stored bytes, 1 GB at least. ResetsAt is the next 00:00 UTC, RFC 3339.
 	Downloads struct {
 		Bytes      int64  `json:"bytes"`
 		Count      int64  `json:"count"`
@@ -349,7 +348,7 @@ var sleep = func(ctx context.Context, d time.Duration) error {
 }
 
 // call sends one request and decodes the response of the envelope into out
-// (nil to skip). Retried, as in the SDK standard (§4.1): network errors and
+// (nil to skip). Retried, as in the SDKs: network errors and
 // 5xx on GET and on part PUTs (idempotent per part number), and 429
 // TOO_MANY_CONCURRENT_CHUNKS on part PUTs. Never any other 429: RATE_LIMITED
 // can be a 30-minute block. No Retry-After exists.

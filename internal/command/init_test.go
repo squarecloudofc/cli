@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/squarecloudofc/cli/i18n"
+	"github.com/squarecloudofc/cli/internal/cmdutil"
 	"github.com/squarecloudofc/cli/internal/config"
 	"github.com/squarecloudofc/cli/pkg/squareconfig"
 	"github.com/squarecloudofc/cli/pkg/squareignore"
@@ -85,11 +86,32 @@ func TestSubdomainFrom(t *testing.T) {
 		"My Bot_2":                     "my-bot-2",
 		"--site--":                     "site",
 		"日本語":                          "",
+		"São João":                     "sao-joao",
 		strings.Repeat("a", 70):        strings.Repeat("a", 63),
 		strings.Repeat("a", 62) + "-b": strings.Repeat("a", 62),
 	} {
 		if got := subdomainFrom(name); got != want {
 			t.Errorf("subdomainFrom(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// TestDisplayNameFrom: init writes a DISPLAY_NAME that upload takes, whatever
+// the folder is called.
+func TestDisplayNameFrom(t *testing.T) {
+	for name, want := range map[string]string{
+		"My Bot_2":                "My Bot_2",
+		"São Paulo.v2":            "Sao Paulo-v2",
+		"ÉCOLE":                   "ECOLE",
+		"Joa\u0303o":              "Joao", // as macOS stores it
+		".config":                 "config",
+		"日本語":                     "app",
+		`\`:                       "app", // the root of a drive
+		strings.Repeat("ab ", 20): strings.TrimSpace(strings.Repeat("ab ", 11))[:32],
+	} {
+		got := displayNameFrom(name)
+		if got != want || !cmdutil.ValidDisplayName(got) {
+			t.Errorf("displayNameFrom(%q) = %q, want %q", name, got, want)
 		}
 	}
 }
@@ -221,11 +243,11 @@ func TestAskConfig(t *testing.T) {
 	en := i18n.NewLocalizer("en")
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{"main.py": "", "src/app.py": ""})
-	detected := appConfig{Main: "main.py", DisplayName: "bot", Subdomain: "bot", Memory: minMemoryBot}
+	detected := appConfig{Main: "main.py", DisplayName: "bot", Subdomain: "bot", Memory: cmdutil.MinMemory}
 
 	answers := strings.Join([]string{
 		"missing.py", "./src/app.py", // main: rejected, then accepted
-		"",            // name: keep the default
+		"João.v2", "", // name: rejected by the platform, then the default
 		"y",           // a site
 		"300", "1024", // memory below the site minimum, then valid
 		"no_way", "", // subdomain: rejected, then the default
@@ -245,9 +267,10 @@ func TestAskConfig(t *testing.T) {
 	}
 	for _, msg := range []string{
 		en.T("commands.init.invalid.main"),
-		en.T("commands.init.invalid.memory", map[string]any{"Min": minMemorySite}),
-		en.T("commands.init.invalid.subdomain"),
-		en.T("commands.init.ask.memory", map[string]any{"Min": minMemorySite}) + " [512]",
+		en.T("commands.app.upload.invalid.display_name"),
+		en.T("commands.app.upload.invalid.memory", map[string]any{"Min": 512, "Max": 32768}),
+		en.T("commands.app.upload.invalid.subdomain"),
+		en.T("commands.init.ask.memory", map[string]any{"Min": 512}) + " [512]",
 	} {
 		if !strings.Contains(prompts.String(), msg) {
 			t.Errorf("prompts lack %q:\n%s", msg, prompts.String())

@@ -3,10 +3,10 @@ package i18n
 import (
 	"embed"
 	"encoding/json"
-	"fmt"
 	"os"
 	"slices"
 	"strings"
+	"sync"
 )
 
 var SupportedLanguages = []string{"en", "pt", "es", "zh", "de", "fr", "it", "ja"}
@@ -14,31 +14,24 @@ var SupportedLanguages = []string{"en", "pt", "es", "zh", "de", "fr", "it", "ja"
 //go:embed resources/*.json
 var localeData embed.FS
 
-var LocaleContents = make(map[string]map[string]any)
+// locales reads each resource file, flattened, on first use: a run needs one
+// or two of them, and parsing all eight took 8 ms of every start.
+var locales = map[string]func() map[string]any{}
 
 func init() {
-	data, err := localeData.ReadDir("resources")
-	if err != nil {
-		panic(fmt.Errorf("failed to read locale directory: %w", err))
+	for _, lang := range SupportedLanguages {
+		locales[lang] = sync.OnceValue(func() map[string]any { return readLocale(lang) })
 	}
+}
 
-	for _, d := range data {
-		localeName := strings.Split(d.Name(), ".")[0]
-
-		lang, err := localeData.ReadFile("resources/" + d.Name())
-		if err != nil {
-			fmt.Printf("failed to read locale file %s: %v\n", d.Name(), err)
-			continue
-		}
-
-		var langData map[string]any
-		if err := json.Unmarshal(lang, &langData); err != nil {
-			fmt.Printf("failed to parse locale file %s: %v\n", d.Name(), err)
-			continue
-		}
-
-		LocaleContents[localeName] = toFlatMap(langData)
+// readLocale is empty for a file that is missing or broken, which T answers
+// in English; TestLocaleParity fails on one.
+func readLocale(lang string) map[string]any {
+	var nested map[string]any
+	if data, err := localeData.ReadFile("resources/" + lang + ".json"); err == nil {
+		_ = json.Unmarshal(data, &nested)
 	}
+	return toFlatMap(nested)
 }
 
 // DetectSystemLanguage picks the language of the CLI's messages: the locale

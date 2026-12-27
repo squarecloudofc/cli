@@ -60,15 +60,20 @@ func newListCommand(squareCli cli.SquareCLI) *cobra.Command {
 			}
 
 			w := cmdutil.NewTableWriter(squareCli.Out())
-			defer w.Flush()
-
 			t := squareCli.I18n()
 			fmt.Fprintln(w, strings.Join([]string{t.T("ui.table.name"), t.T("ui.table.workspace_id"), t.T("ui.table.members"), t.T("ui.table.apps"), t.T("ui.table.databases"), t.T("ui.table.created")}, " \t "))
 			for _, ws := range workspaces {
 				fmt.Fprintf(w, "%s \t %s \t %d \t %d \t %d \t %s \t\n",
 					ws.Name, ws.ID, len(ws.Members), len(ws.Applications), len(ws.Databases), ws.CreatedAt.Format(time.DateOnly))
 			}
+			w.Flush()
 
+			// A locked workspace lists no applications or databases: say why.
+			for _, ws := range workspaces {
+				if ws.Locked == "two_factor" {
+					fmt.Fprintf(squareCli.Err(), "%s %s: %s\n", ui.WarnMark, ws.Name, t.T("errors.api.two_factor_required"))
+				}
+			}
 			return nil
 		},
 	}

@@ -44,6 +44,11 @@ func TestPrintError(t *testing.T) {
 		// A daily limit is a 429, but waiting a moment does not lift it.
 		{&squarecloud.APIError{Status: 429, Code: squarecloud.CodeDailyRestoresLimitReached}, en.T("errors.api.daily_restores_limit")},
 		{&squarecloud.APIError{Status: 429, Code: squarecloud.CodeDailySnapshotsLimitReached}, en.T("errors.api.daily_snapshots_limit")},
+		{&squarecloud.APIError{Status: 409, Code: squarecloud.CodeDestinationExists}, en.T("errors.api.destination_exists")},
+		{&squarecloud.APIError{Status: 404, Code: squarecloud.CodeSnapshotTooLarge}, en.T("errors.api.snapshot_too_large")},
+		{&squarecloud.APIError{Status: 403, Code: squarecloud.CodeTwoFactorRequired}, en.T("errors.api.two_factor_required")},
+		// The TXT record to create is only in the API's message.
+		{&squarecloud.APIError{Status: 403, Code: squarecloud.CodeDomainNotVerified, Message: "Create the TXT record _x.example.com"}, "Create the TXT record _x.example.com"},
 		// Blob without a plan is a 401, but signing in again does not help.
 		{&squarecloud.APIError{Status: 401, Code: squarecloud.CodePermissionDenied}, en.T("errors.api.blob_no_plan")},
 		{&squarecloud.APIError{Status: 403, Code: squarecloud.CodePermissionDenied}, "PERMISSION_DENIED"},

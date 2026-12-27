@@ -30,20 +30,26 @@ func fields(s string) []string {
 // TestLocaleParity keeps every resource file in step with en.json, the
 // source the translations are made from.
 func TestLocaleParity(t *testing.T) {
-	en := LocaleContents["en"]
+	en := locales["en"]()
 	if len(en) == 0 {
 		t.Fatal("en.json is missing or failed to parse")
 	}
 
-	for _, lang := range SupportedLanguages {
-		if _, ok := LocaleContents[lang]; !ok {
-			t.Errorf("%s is in SupportedLanguages but resources/%s.json is missing or failed to parse", lang, lang)
+	files, err := localeData.ReadDir("resources")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if lang := strings.TrimSuffix(f.Name(), ".json"); !slices.Contains(SupportedLanguages, lang) {
+			t.Errorf("resources/%s exists but %s is not in SupportedLanguages", f.Name(), lang)
 		}
 	}
 
-	for lang, data := range LocaleContents {
-		if !slices.Contains(SupportedLanguages, lang) {
-			t.Errorf("resources/%s.json exists but %s is not in SupportedLanguages", lang, lang)
+	for _, lang := range SupportedLanguages {
+		data := locales[lang]()
+		if len(data) == 0 {
+			t.Errorf("%s is in SupportedLanguages but resources/%s.json is missing or failed to parse", lang, lang)
+			continue
 		}
 
 		for key, value := range data {

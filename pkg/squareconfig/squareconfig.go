@@ -8,10 +8,9 @@ import (
 )
 
 var (
-	// SquareConfigNames in the order the platform reads them on upload (the
-	// cluster's controllers/apps/upload.js): squarecloud.app, then
-	// squarecloud.config when the first is missing or empty. The extension
-	// picks in the same order.
+	// SquareConfigNames in the order the platform reads them on upload:
+	// squarecloud.app, then squarecloud.config when the first is missing or
+	// empty. The extension picks in the same order.
 	SquareConfigNames    = []string{"squarecloud.app", "squarecloud.config"}
 	readSquareConfigFile = new(sync.Once)
 	filename             = ""

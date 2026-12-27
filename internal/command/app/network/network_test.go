@@ -25,9 +25,15 @@ func (f *fakeCLI) Out() io.Writer           { return &f.out }
 
 func dns(t *testing.T, records string) string {
 	t.Helper()
+	return run(t, records, "dns", "app1")
+}
+
+// run executes `network args...` against an API answering response.
+func run(t *testing.T, response string, args ...string) string {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"status":"success","response":`+records+`}`)
+		_, _ = io.WriteString(w, `{"status":"success","response":`+response+`}`)
 	}))
 	defer srv.Close()
 	old := cli.BaseURL
@@ -36,7 +42,7 @@ func dns(t *testing.T, records string) string {
 
 	f := &fakeCLI{}
 	cmd := NewCommand(f)
-	cmd.SetArgs([]string{"dns", "app1"})
+	cmd.SetArgs(args)
 	if err := cmd.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -59,5 +65,18 @@ func TestDNSReady(t *testing.T) {
 	out = dns(t, `[{"type":"txt","name":"_acme","value":"y","status":"pending","observed":"mismatch"}]`)
 	if strings.Contains(out, ready) || !strings.Contains(out, en.T("commands.app.network.dns.pending", map[string]any{"Count": 1})) {
 		t.Fatalf("stdout = %q, want 1 pending", out)
+	}
+}
+
+// "@" removes the domain: no "Custom domain @ configured", no DNS records to
+// create.
+func TestDomainRemoval(t *testing.T) {
+	en := i18n.NewLocalizer("en")
+	out := run(t, "null", "domain", "@", "--app", "app1")
+	if !strings.Contains(out, en.T("commands.app.network.domain.removed")) || strings.Contains(out, "@") || strings.Contains(out, "dns") {
+		t.Fatalf("domain @ printed %q", out)
+	}
+	if out := run(t, "null", "domain", "www.example.com", "--app", "app1"); !strings.Contains(out, en.T("commands.app.network.domain.hint")) {
+		t.Fatalf("domain www.example.com printed %q", out)
 	}
 }

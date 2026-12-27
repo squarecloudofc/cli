@@ -18,7 +18,11 @@
       "daily_snapshots_limit": "プランの 1 日あたりのスナップショット作成の上限に達しました。今すぐ再試行しても成功しません。時間をおいてから、もう一度お試しください。",
       "missing_scope": "この API キーには、このコマンドに必要な権限がありません。squarecloud auth login を実行して、その権限を持つ新しいキーを取得してください。",
       "blob_no_plan": "Square Cloud Blob を使うには有効なプランが必要です。https://squarecloud.app/pricing でプランを選んでから、もう一度お試しください。",
-      "storage_quota_exceeded": "Blob のストレージがいっぱいです。不要なファイルを削除するか、ダッシュボードで超過利用を有効にして容量を増やしてください。"
+      "storage_quota_exceeded": "Blob のストレージがいっぱいです。不要なファイルを削除するか、ダッシュボードで超過利用を有効にして容量を増やしてください。",
+      "destination_exists": "移動先のパスには既に何かが存在し、移動で置き換えられることはありません。別のパスを選ぶか、先に既存のものを削除してください。",
+      "snapshot_too_large": "ファイルの合計がスナップショットの上限である 10 GB を超えています。大きいファイルを削除または縮小してから、もう一度お試しください。",
+      "two_factor_required": "このワークスペースでは 2 段階認証が必須ですが、お使いのアカウントでは有効になっていません。https://squarecloud.app/account/security で有効にしてから、もう一度お試しください。",
+      "domain_not_verified": "このドメインはお使いのアカウントで初めて使用されます。まず、ご自身のドメインであることを証明してください。{{ .Message }}"
     },
     "confirm": {
       "no_tty": "対話型のターミナルではないため、確認できません。確認するには --yes（-y）を付けてコマンドをもう一度実行するか、ターミナルで実行してください。",
@@ -257,7 +261,7 @@
             "short": "カスタムドメインに必要な DNS レコードを表示します"
           },
           "domain": {
-            "short": "アプリケーションのカスタムドメインを設定します"
+            "short": "アプリケーションのカスタムドメインを設定します（\"@\" で削除）"
           },
           "analytics": {
             "short": "アプリケーションのエッジアナリティクスを表示します"
@@ -483,7 +487,7 @@
       "db_name": "データベース名（1-32 文字）",
       "db_memory": "割り当てるメモリ（MB）",
       "db_type": "エンジン：mongo、mysql、redis、postgres のいずれか",
-      "db_version": "エンジンのバージョン",
+      "db_version": "エンジンのバージョン。PostgreSQL なら 18 など（利用できないバージョンを指定すると最新版で作成されます）",
       "db_new_name": "新しいデータベース名",
       "db_new_memory": "新しく割り当てるメモリ（MB）",
       "no_wait": "バックグラウンドで続く復元の完了を待ちません",
@@ -521,9 +525,6 @@
     }
   },
   "commands": {
-    "whoami": {
-      "none": "Square Cloud アカウントにログインしていません。"
-    },
     "snapshot": {
       "list": {
         "empty": "アカウントにスナップショットがありません"
@@ -709,7 +710,8 @@
         },
         "domain": {
           "success": "カスタムドメイン {{ .Domain }} を設定しました",
-          "hint": "作成が必要な DNS レコードは「squarecloud app network dns」を実行して確認してください。"
+          "hint": "作成が必要な DNS レコードは「squarecloud app network dns」を実行して確認してください。",
+          "removed": "カスタムドメインを削除しました"
         },
         "analytics": {
           "empty": "指定した期間のアナリティクスデータはありません",
@@ -894,14 +896,11 @@
         "memory": "メモリ（MB、{{ .Min }} 以上）",
         "subdomain": "サブドメイン",
         "start": "カスタムの起動コマンド（任意）",
-        "autorestart": "停止したときに自動で再起動しますか？",
+        "autorestart": "クラッシュしたときに自動で再起動しますか？",
         "ignore": "{{ .File }} も作成しますか？"
       },
       "invalid": {
-        "main": "このフォルダ内のファイルを選択してください。",
-        "name": "1 から 32 文字で入力してください。",
-        "memory": "{{ .Min }} 以上の整数（MB）を入力してください。",
-        "subdomain": "英字、数字、ハイフンのみを使用してください（63 文字まで）。"
+        "main": "このフォルダ内のファイルを選択してください。"
       }
     },
     "upgrade": {
@@ -963,7 +962,7 @@
         "storage": "ストレージ：プランの {{ .Included }} のうち {{ .Used }} を使用中",
         "storage_overage": "ストレージ：上限 {{ .Limit }} のうち {{ .Used }} を使用中（プランの {{ .Included }} と超過利用分）",
         "overage_suspended": "超過利用の請求書が未払いのため、超過利用は一時停止中です。支払いが済むまで、アップロードはプランのストレージ容量までに制限されます。",
-        "downloads": "本日のダウンロード：{{ .Bytes }}{{ if .LimitBytes }} / {{ .LimitBytes }}{{ end }}、{{ .Count }} / {{ .LimitCount }} 回（{{ .Resets }} にリセット）"
+        "downloads": "本日のダウンロード：{{ .Bytes }} / {{ .LimitBytes }}、{{ .Count }} / {{ .LimitCount }} 回（{{ .Resets }} にリセット）"
       }
     },
     "integration": {

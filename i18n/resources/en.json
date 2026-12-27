@@ -18,7 +18,11 @@
       "daily_snapshots_limit": "You've reached your plan's daily limit of snapshots. Retrying now won't help: try again later.",
       "missing_scope": "Your API key doesn't have the permission this command needs. Run squarecloud auth login to get a new key that has it.",
       "blob_no_plan": "Square Cloud Blob needs an active plan. Choose one at https://squarecloud.app/pricing, then try again.",
-      "storage_quota_exceeded": "Your Blob storage is full. Delete files you no longer need, or turn on overage in the dashboard to store more."
+      "storage_quota_exceeded": "Your Blob storage is full. Delete files you no longer need, or turn on overage in the dashboard to store more.",
+      "destination_exists": "Something already exists at the new path, and a move never replaces it. Pick another path, or delete what is there first.",
+      "snapshot_too_large": "The files add up to more than 10 GB, the most a snapshot holds. Delete or shrink the largest ones, then try again.",
+      "two_factor_required": "This workspace requires two-step verification, and your account doesn't have it on. Turn it on at https://squarecloud.app/account/security, then try again.",
+      "domain_not_verified": "This domain is new to your account, so prove it's yours first. {{ .Message }}"
     },
     "confirm": {
       "no_tty": "Can't ask for confirmation: this isn't an interactive terminal. Run the command again with --yes (-y) to confirm, or run it in a terminal.",
@@ -257,7 +261,7 @@
             "short": "View the DNS records required for your custom domain"
           },
           "domain": {
-            "short": "Set the custom domain of your application"
+            "short": "Set the custom domain of your application, or remove it with \"@\""
           },
           "analytics": {
             "short": "View edge analytics of your application"
@@ -483,7 +487,7 @@
       "db_name": "Database name (1-32 characters)",
       "db_memory": "Allocated memory in MB",
       "db_type": "Engine: mongo, mysql, redis or postgres",
-      "db_version": "Engine version",
+      "db_version": "Engine version, such as 18 for PostgreSQL (one that isn't available creates the latest)",
       "db_new_name": "New database name",
       "db_new_memory": "New allocated memory in MB",
       "no_wait": "Don't wait for a restore that keeps running in the background",
@@ -521,9 +525,6 @@
     }
   },
   "commands": {
-    "whoami": {
-      "none": "You are not logged in to any Square Cloud account."
-    },
     "snapshot": {
       "list": {
         "empty": "No snapshots found for your account"
@@ -709,7 +710,8 @@
         },
         "domain": {
           "success": "Custom domain {{ .Domain }} configured successfully",
-          "hint": "Run 'squarecloud app network dns' to see the DNS records you need to create."
+          "hint": "Run 'squarecloud app network dns' to see the DNS records you need to create.",
+          "removed": "Custom domain removed"
         },
         "analytics": {
           "empty": "No analytics data for the requested window",
@@ -894,14 +896,11 @@
         "memory": "Memory in MB (at least {{ .Min }})",
         "subdomain": "Subdomain",
         "start": "Custom start command (optional)",
-        "autorestart": "Restart automatically if it stops?",
+        "autorestart": "Restart automatically if it crashes?",
         "ignore": "Create a {{ .File }} too?"
       },
       "invalid": {
-        "main": "Pick a file inside this folder.",
-        "name": "Use 1 to 32 characters.",
-        "memory": "Use a whole number of MB, at least {{ .Min }}.",
-        "subdomain": "Use only letters, numbers and hyphens (up to 63)."
+        "main": "Pick a file inside this folder."
       }
     },
     "upgrade": {
@@ -963,7 +962,7 @@
         "storage": "Storage: {{ .Used }} used of the {{ .Included }} in your plan",
         "storage_overage": "Storage: {{ .Used }} used of up to {{ .Limit }} ({{ .Included }} in your plan, plus overage)",
         "overage_suspended": "Overage is paused because an overage invoice is unpaid. Uploads stop at the storage in your plan until it's paid.",
-        "downloads": "Downloads today: {{ .Bytes }}{{ if .LimitBytes }} of {{ .LimitBytes }}{{ end }} · {{ .Count }} of {{ .LimitCount }} · resets at {{ .Resets }}"
+        "downloads": "Downloads today: {{ .Bytes }} of {{ .LimitBytes }} · {{ .Count }} of {{ .LimitCount }} · resets at {{ .Resets }}"
       }
     },
     "integration": {

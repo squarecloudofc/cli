@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -37,7 +38,7 @@ func ZipFolder(folder string, ignore *squareignore.Matcher, skipped func(rel str
 func ZipFolderW(writer io.Writer, folder string, ignore *squareignore.Matcher, skipped func(rel string)) error {
 	w := zip.NewWriter(writer)
 
-	err := filepath.Walk(folder, func(path string, info os.FileInfo, err error) error {
+	err := filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return fmt.Errorf("error walking path %s: %w", path, err)
 		}
@@ -55,8 +56,8 @@ func ZipFolderW(writer io.Writer, folder string, ignore *squareignore.Matcher, s
 		rel = filepath.ToSlash(rel)
 
 		// Symlinks, and Windows junctions (irregular, not a dir, for Lstat).
-		link := !info.IsDir() && info.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0
-		isDir, broken := info.IsDir(), false
+		link := !entry.IsDir() && entry.Type()&(fs.ModeSymlink|fs.ModeIrregular) != 0
+		isDir, broken := entry.IsDir(), false
 		if link {
 			target, err := os.Stat(path)
 			broken = err != nil
@@ -64,7 +65,7 @@ func ZipFolderW(writer io.Writer, folder string, ignore *squareignore.Matcher, s
 		}
 
 		if ignore.Match(rel, isDir) {
-			if info.IsDir() {
+			if entry.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
@@ -75,7 +76,7 @@ func ZipFolderW(writer io.Writer, folder string, ignore *squareignore.Matcher, s
 			if skipped != nil {
 				skipped(rel)
 			}
-		case !info.IsDir():
+		case !entry.IsDir():
 			if err := addFileToZip(w, path, rel); err != nil {
 				return fmt.Errorf("error adding file %s to zip: %w", path, err)
 			}

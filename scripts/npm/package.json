@@ -1,10 +1,10 @@
 {
   "name": "@squarecloud/cli",
-  "description": "A command line application to manage your Square Cloud applications.",
+  "description": "Square Cloud CLI: all-in-one cloud hosting from your terminal. Deploy apps, bots and websites, manage databases, files and logs.",
   "author": "richaardev <me@richaar.dev>",
   "license": "AGPL-3.0-only",
   "version": "{version}",
-  "homepage": "https://squarecloud.app/",
+  "homepage": "https://docs.squarecloud.app/en/cli-reference/quickstart",
   "type": "module",
   "scripts": {
     "postinstall": "node installer.js",
@@ -22,8 +22,20 @@
   },
   "keywords": [
     "squarecloud",
+    "square cloud",
     "cli",
-    "square",
-    "cloud"
+    "command line",
+    "terminal",
+    "hosting",
+    "cloud hosting",
+    "deploy",
+    "deployment",
+    "ci cd",
+    "discord bot",
+    "website hosting",
+    "database",
+    "logs",
+    "nodejs",
+    "python"
   ]
 }

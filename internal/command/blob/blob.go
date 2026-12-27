@@ -217,15 +217,11 @@ func newStatsCommand(squareCli cli.SquareCLI) *cobra.Command {
 			}
 
 			d := stats.Downloads
-			limitBytes := "" // the byte limit is 0 while nothing is stored: left out
-			if d.LimitBytes > 0 {
-				limitBytes = cmdutil.FormatDecimalBytes(d.LimitBytes)
-			}
 			resets := d.ResetsAt
 			if at, err := time.Parse(time.RFC3339, d.ResetsAt); err == nil {
 				resets = at.Local().Format("15:04") // always within the next 24 h
 			}
-			fmt.Fprintln(squareCli.Out(), t.T("commands.blob.stats.downloads", map[string]any{"Bytes": cmdutil.FormatDecimalBytes(d.Bytes), "LimitBytes": limitBytes, "Count": d.Count, "LimitCount": d.LimitCount, "Resets": resets}))
+			fmt.Fprintln(squareCli.Out(), t.T("commands.blob.stats.downloads", map[string]any{"Bytes": cmdutil.FormatDecimalBytes(d.Bytes), "LimitBytes": cmdutil.FormatDecimalBytes(d.LimitBytes), "Count": d.Count, "LimitCount": d.LimitCount, "Resets": resets}))
 			return nil
 		},
 	}

@@ -20,25 +20,29 @@ import (
 	"github.com/squarecloudofc/cli/pkg/squareignore"
 )
 
-// What the platform refuses on upload, from the cluster's
-// controllers/apps/upload.js and resources/configs (cluster.js, limits.js,
-// docker.js). The api relays its codes.
+// What the platform refuses on upload. Memory is in MB; a site is an
+// application with SUBDOMAIN.
 const (
-	minMemory, minSiteMemory, maxMemory = 256, 512, 32 * 1024
+	MinMemory, MinSiteMemory, MaxMemory = 256, 512, 32 * 1024
 	maxStart, maxDescription            = 256, 280
 )
 
 var (
 	safeMain = regexp.MustCompile(`^[a-zA-Z0-9_./-]{1,32}$`)
-	// APP_NAME_REGEX, /^(?=.*\w)[\w\- ]{1,32}$/, without the lookahead Go
-	// lacks: the word character is checked apart.
-	appName = regexp.MustCompile(`^[\w\- ]{1,32}$`)
-	word    = regexp.MustCompile(`\w`)
-	// SUBDOMAIN_REGEX on "<label>.squareweb.app" comes down to the label.
+	// Plus at least one word character, checked apart: Go has no lookahead.
+	appName        = regexp.MustCompile(`^[\w\- ]{1,32}$`)
+	word           = regexp.MustCompile(`\w`)
 	subdomainLabel = regexp.MustCompile(`^[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?$`)
 )
 
-// languages is docker.js: RUNTIME names, MAIN extensions (or whole names),
+// ValidMain, ValidStart, ValidDisplayName and ValidSubdomain are the
+// platform's rules for the values of those keys, which init asks for.
+func ValidMain(s string) bool        { return safeMain.MatchString(s) }
+func ValidStart(s string) bool       { return jsLen(s) <= maxStart }
+func ValidDisplayName(s string) bool { return appName.MatchString(s) && word.MatchString(s) }
+func ValidSubdomain(s string) bool   { return subdomainLabel.MatchString(s) }
+
+// languages is what the platform runs: RUNTIME names, MAIN extensions (or whole names),
 // and the files one of which the app must bring.
 var languages = []struct{ runtimes, extensions, deps []string }{
 	{[]string{"nodejs", "javascript"}, []string{"js", "jsx", "mjsx", "cjsx", "mjs", "cjs"}, []string{"package.json"}},
@@ -113,30 +117,30 @@ func checkProject(dir string, ignore *squareignore.Matcher, available int, t i18
 	if main == "" && runtime == "" {
 		problems = append(problems, t.T("commands.app.upload.invalid.missing_main", map[string]any{"File": name}))
 	}
-	if main != "" && !safeMain.MatchString(main) {
+	if main != "" && !ValidMain(main) {
 		problems = append(problems, t.T("commands.app.upload.invalid.main_name"))
 	}
-	if jsLen(config["START"]) > maxStart {
+	if !ValidStart(config["START"]) {
 		problems = append(problems, t.T("commands.app.upload.invalid.start"))
 	}
 
 	if raw := config["MEMORY"]; raw != "" {
-		minimum := minMemory
+		minimum := MinMemory
 		if _, site := config["SUBDOMAIN"]; site { // even empty, as on the platform
-			minimum = minSiteMemory
+			minimum = MinSiteMemory
 		}
 		// ponytail: JavaScript's Number() also reads hex ("0x200"); nobody
 		// writes MEMORY that way.
 		f, err := strconv.ParseFloat(strings.TrimFunc(raw, jsSpace), 64)
 		memory := math.Round(f) // the platform's toFixed(0)
 		switch {
-		case err != nil || !(memory >= float64(minimum) && memory <= maxMemory):
-			problems = append(problems, t.T("commands.app.upload.invalid.memory", map[string]any{"Min": minimum, "Max": maxMemory}))
+		case err != nil || !(memory >= float64(minimum) && memory <= MaxMemory):
+			problems = append(problems, t.T("commands.app.upload.invalid.memory", map[string]any{"Min": minimum, "Max": MaxMemory}))
 		case available >= 0 && int(memory) > available:
 			problems = append(problems, t.T("commands.app.upload.invalid.memory_plan", map[string]any{"Memory": int(memory), "Available": available}))
 		}
 	}
-	if display := strings.TrimFunc(config["DISPLAY_NAME"], jsSpace); display != "" && (!appName.MatchString(display) || !word.MatchString(display)) {
+	if display := strings.TrimFunc(config["DISPLAY_NAME"], jsSpace); display != "" && !ValidDisplayName(display) {
 		problems = append(problems, t.T("commands.app.upload.invalid.display_name"))
 	}
 	if jsLen(config["DESCRIPTION"]) > maxDescription {
@@ -160,7 +164,7 @@ func checkProject(dir string, ignore *squareignore.Matcher, available int, t i18
 			}
 			problems = append(problems, t.T("commands.app.upload.invalid.runtime", map[string]any{"List": strings.Join(all, ", ")}))
 		}
-	} else if main != "" && safeMain.MatchString(main) {
+	} else if main != "" && ValidMain(main) {
 		if !inZip(main) {
 			problems = append(problems, t.T("commands.app.upload.invalid.main_file", map[string]any{"Main": main}))
 		}
@@ -183,7 +187,7 @@ func checkProject(dir string, ignore *squareignore.Matcher, available int, t i18
 	}
 
 	// The platform also refuses a reserved or taken subdomain: only it knows.
-	if sub := config["SUBDOMAIN"]; sub != "" && !subdomainLabel.MatchString(strings.Split(sub, ".")[0]) {
+	if sub := config["SUBDOMAIN"]; sub != "" && !ValidSubdomain(strings.Split(sub, ".")[0]) {
 		problems = append(problems, t.T("commands.app.upload.invalid.subdomain"))
 	}
 	return problems

@@ -23,7 +23,7 @@ import (
 const maxCommitBytes = 100 << 20
 
 // How long commit --snapshot follows a snapshot the API answered as still being
-// taken (it refreshes the listing at about 2 and 4 minutes), and how often.
+// taken, and how often it looks (a listing is at most about 10 s old then).
 var snapshotWait, snapshotPoll = 5 * time.Minute, 10 * time.Second
 
 type CommitOptions struct {
@@ -171,7 +171,7 @@ func snapshotBeforeCommit(ctx context.Context, squareCli cli.SquareCLI, appID st
 // first listing is the baseline, read before the API refreshes it: the manual
 // snapshot newer than its newest one is this one. The zero Snapshot when none
 // shows up within snapshotWait; a listing that fails is read again.
-// The API (14.91.2+) refreshes its cached listing when it answers 202, so the
+// The API refreshes its cached listing when it answers 202, so the
 // baseline holds every snapshot that landed before: an older cache would hide
 // an earlier one, then taken for this one. Comparing with the time of the ask
 // instead would trust this machine's clock.

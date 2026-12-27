@@ -26,13 +26,16 @@ func (l *localizerImpl) Locale() string {
 }
 
 func (l *localizerImpl) LocaleData() map[string]any {
-	return LocaleContents[l.locale]
+	if locale, ok := locales[l.locale]; ok {
+		return locale()
+	}
+	return nil
 }
 
 func (l *localizerImpl) T(key string, params ...map[string]any) string {
 	value, ok := l.LocaleData()[key]
 	if !ok {
-		value = LocaleContents["en"][key]
+		value = locales["en"]()[key]
 	}
 
 	strValue, ok := value.(string)

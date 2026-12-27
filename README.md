@@ -4,7 +4,7 @@
 
 <h1 align="center">Square Cloud CLI</h1>
 
-<p align="center">Your whole cloud in the terminal. Deploy to <a href="https://squarecloud.app/en">Square Cloud</a>, the all-in-one cloud hosting platform, and manage applications, databases, files and workspaces without leaving the shell. For macOS, Linux and Windows.</p>
+<p align="center">Your whole cloud in the terminal. Deploy Discord bots, websites and APIs to <a href="https://squarecloud.app/en">Square Cloud</a>, the all-in-one cloud hosting platform, and control and monitor your applications, databases, files and workspaces without leaving the shell. For macOS, Linux and Windows.</p>
 
 <p align="center">
   <a href="https://docs.squarecloud.app/en/cli-reference/quickstart">Documentation</a> ·
@@ -25,7 +25,7 @@
 </tr>
 </table>
 
-**On this page:** [Installation](#installation) · [Getting started](#getting-started) · [Ignoring files](#ignoring-files) · [Config file](#config-file) · [Logging in](#logging-in) · [Commands](#commands) · [Blob](#blob-1) · [Windows Explorer](#windows-explorer) · [Language](#language) · [Debugging](#debugging) · [Verifying a download](#verifying-a-download) · [Update](#update) · [Uninstall](#uninstall)
+**On this page:** [Installation](#installation) · [Getting started](#getting-started) · [Ignoring files](#ignoring-files) · [Config file](#config-file) · [Logging in](#logging-in) · [Commands](#commands) · [Blob](#blob-1) · [Windows Explorer](#windows-explorer) · [Language](#language) · [Debugging](#debugging) · [Init](#init) · [Verifying a download](#verifying-a-download) · [Update](#update) · [Uninstall](#uninstall)
 
 ## Installation
 
@@ -147,17 +147,17 @@ Ctrl+C to cancel.
 
 For CI, create an API key in the dashboard and set `SQUARECLOUD_API_KEY`:
 every command uses it instead of the saved key, and `auth login` is not
-needed. With `CI=true` the browser login refuses to run, since its key
-expires and only a person can renew it. Without a terminal and without one
-of these options, `auth login` exits with a hint.
+needed. The [CI/CD guide](https://docs.squarecloud.app/en/cli-reference/ci-cd)
+has complete workflows and the scopes the key needs. With `CI=true` the browser
+login refuses to run, since its key expires and only a person can renew it.
 
 If this machine is already logged in to another account, `auth login` asks
 before replacing it (`--yes` skips the question).
 
 `auth whoami` shows the account, its plan and the day of the month it is due
-and, for browser logins, when the key expires and its scopes. `auth logout` removes the saved key from this
-machine. If a command reports that the session expired, the key was revoked
-or it lacks a permission, run `squarecloud auth login` again.
+and, for browser logins, when the key expires and its scopes. If a command
+reports that the session expired, the key was revoked or it lacks a permission,
+run `squarecloud auth login` again.
 
 ### Where the key is kept
 
@@ -212,7 +212,7 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `app domains` | Every domain configured across your apps |
 | `app load-balancers` | Custom domains grouped by app |
 | `app env list/set/remove/replace` | Environment variables (`set KEY=VAL...`, `--from-file .env`; `replace` needs at least one variable, `remove --all` clears them all) |
-| `app file list/read/write/move/delete` | Remote file manager (`write --from <file>` is binary-safe; `read -o <file>` creates new files with 0600 permissions) |
+| `app file list/read/write/move/delete` | Remote file manager (`write --from <file>` is binary-safe; `read -o <file>` creates new files with 0600 permissions; `move` never replaces what exists) |
 | `app deploy list/current/webhook/github link\|unlink` | Deployments & Git integrations |
 | `app network dns/domain/analytics/errors/logs/performance/purge-cache` | DNS, custom domain & edge observability |
 | `app network outbound [id]` | Hosts the app connected to in the last 15 minutes, with connection counts (Manager role or higher in a workspace) |
@@ -224,7 +224,7 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | Command | Description |
 | ------- | ----------- |
 | `db list` | List your databases |
-| `db create --name --memory --type --version` | Create a database |
+| `db create --name --memory --type --version` | Create a database (a `--version` that isn't available creates the latest) |
 | `db info/status/metrics [id]` | Inspect a database (`metrics --range 24h\|7d`) |
 | `db status --workspace <id>` | Status of every database shared in a workspace |
 | `db start/stop [id]` | Lifecycle signals |
@@ -255,12 +255,8 @@ export SQUARECLOUD_PROFILE=work         # or for every command in this shell
 | `workspace member update <id> <member id> [group] [--expires <date>\|--no-expiry] [--alerts=true\|false]` | Change a member's group, access deadline or alerts |
 | `workspace member remove/invite-code` | Remove a member, or get your invite code |
 
-`--icon` takes `briefcase`, `buildings`, `code`, `terminal`, `rocket`,
-`robot`, `game-controller`, `storefront`, `shopping-cart`, `globe`,
-`lightning`, `flask`, `graduation-cap`, `heart`, `music-note`, `camera`,
-`palette`, `chat-circle`, `users-three`, `shield-check`, `database`, `cpu`,
-`leaf` or `star`, and `--color` one of `blue`, `violet`, `pink`, `red`,
-`orange`, `amber`, `green` or `teal`. `--expires` takes a date
+The [workspace page](https://docs.squarecloud.app/en/cli-reference/workspaces)
+of the docs lists every `--icon` and `--color`. `--expires` takes a date
 (`2026-12-31`, the start of that day in your time zone) or an RFC 3339 time,
 at most 365 days ahead. Members reach a shared app or database by its ID
 followed by `-` and the workspace ID (`db info <db id>-<workspace id>`). The
@@ -287,7 +283,8 @@ on stderr.
 
 `app logs -f` and `app realtime` open the stream again when the API ends it
 (after 10 minutes), so they run until Ctrl+C. They stop with an error when 3
-reopens in a row bring no logs or status.
+reopens in a row bring no logs or status. Use them instead of `app logs` in a
+loop: an account can read logs at most 60 times a minute.
 
 `status` shows a check mark when the platform is online, a warning sign during
 maintenance or degradation, and a question mark when the check itself could
@@ -302,10 +299,18 @@ to another variable. In a `--from-file` file, a quoted value can span lines, as
 a PEM key does; `app env list` prints such a value in quotes, so its output
 reads back the same.
 
+The first time your account uses a domain, `app network domain` stops and shows
+the TXT record that proves the domain is yours. Create it at your DNS provider
+and run the command again. `app network domain "@"` removes the domain (PowerShell needs the quotes).
+
 `app network dns` marks each record that is optional (the SSL TXT records,
 while your own proxy serves HTTPS for the domain) or the CNAME that replaces
 the SSL TXT records, and says what public DNS holds for a pending record. The
 domain is ready once every other record is active.
+
+`app deploy webhook` prints a URL to add to the webhooks of your GitHub
+repository. Each push then deploys, and so does each release you publish when
+the webhook also sends the Releases event.
 
 ## Blob
 
@@ -322,7 +327,7 @@ makes a temporary link.
 ```console
 $ squarecloud blob upload assets.tar.gz
 Uploading assets.tar.gz (1.20 GB)...
-Sent part 77 of 77
+Sent part 72 of 72
 ✓ Uploaded as pub/123456789/assets.tar.gz
   https://blob.squarecloud.dev/pub/123456789/assets.tar.gz
 ```
@@ -387,10 +392,11 @@ output is safe to share.
 `squarecloud init` writes the `squarecloud.app` file
 (`squarecloud.config` on macOS) of the project in the current folder. It
 detects `MAIN` (the `main` of `package.json`, or `index.js`, `main.py`,
-`main.go`, `index.html`...), uses the folder name as `DISPLAY_NAME`, the
-minimum `MEMORY` (256 MB, or 512 MB for a website or API, which also gets a
-`SUBDOMAIN`) and `VERSION=recommended`, and asks for an optional `START`
-command and `AUTORESTART`. It can also create a starter `squarecloud.ignore`.
+`main.go`, `index.html`...), uses the folder name, without accents and symbols,
+as `DISPLAY_NAME`, the minimum `MEMORY` (256 MB, or 512 MB for a website or API,
+which also gets a `SUBDOMAIN`) and `VERSION=recommended`, and asks for an
+optional `START` command and `AUTORESTART`, which starts the application again
+after a crash. It can also create a starter `squarecloud.ignore`.
 `--yes` takes the detected values without asking; an existing file is kept
 unless you pass `--force`.
 
@@ -424,16 +430,8 @@ squarecloud upgrade --check   # only tell whether a new version exists
 checks it against the release's `checksums.txt` and replaces the binary (on
 Windows the running one is kept as `squarecloud.exe.old` and deleted on the
 next run). A copy that npm or the system package manager installed is theirs
-to update, so `upgrade` says how instead:
-
-```bash
-npm install -g @squarecloud/cli@latest   # installed with npm
-sudo apt install ./squarecloud_*.deb     # from a .deb: download the new one from the release
-sudo dnf install ./squarecloud-*.rpm     # from an .rpm: same
-```
-
-A binary in `/usr/bin` counts as installed from a package: the `.deb` and
-`.rpm` put it there, and the install scripts never do.
+to update: run `npm install -g @squarecloud/cli@latest`, or install the new
+`.deb` or `.rpm` from the release.
 
 ## Uninstall
 
@@ -443,23 +441,17 @@ squarecloud uninstall --keep-config   # keep the settings and saved API keys
 ```
 
 `uninstall` lists everything it will remove and asks first; without a
-terminal it needs `--yes`. It removes:
-
-- the binary, when an install script or a manual copy put it there (on
-  Windows the running `squarecloud.exe` is deleted as soon as the command
-  ends);
-- on Windows, the `%LocalAppData%\squarecloud\bin` entry `install.ps1` added
-  to your user `PATH` (open a new terminal afterwards) and the Explorer menu
-  entry of `integration install`;
-- unless `--keep-config`, the API key of every profile from the keychain and
-  the CLI's config folder.
+terminal it needs `--yes`. It removes the binary, when an install script or a
+manual copy put it there; on Windows, the `PATH` entry of `install.ps1` and the
+Explorer menu entry; and, unless `--keep-config`, the API key of every profile
+and the CLI's config folder.
 
 A copy that npm or the system package manager installed is left for them to
-remove, and `uninstall` prints the command: `npm uninstall -g @squarecloud/cli`,
-`sudo apt remove squarecloud` or `sudo dnf remove squarecloud`. A development
-build (`go run`, or `go build` without a version) is never deleted. A
-`PATH` line that `install.sh` added to your shell's startup file stays: other
-tools may use `~/.local/bin`.
+remove, and `uninstall` prints the command. A development build is never
+deleted, and a `PATH` line that `install.sh` added to your shell's startup file
+stays: other tools may use `~/.local/bin`. The
+[docs](https://docs.squarecloud.app/en/cli-reference/installation#uninstall-the-cli)
+have the details.
 
 ## Related tools
 

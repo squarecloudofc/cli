@@ -18,7 +18,11 @@
       "daily_snapshots_limit": "Sie haben das tägliche Snapshot-Limit Ihres Plans erreicht. Ein sofortiger neuer Versuch hilft nicht: Versuchen Sie es später erneut.",
       "missing_scope": "Ihrem API-Schlüssel fehlt die Berechtigung, die dieser Befehl braucht. Führen Sie squarecloud auth login aus, um einen neuen Schlüssel mit dieser Berechtigung zu erhalten.",
       "blob_no_plan": "Square Cloud Blob erfordert einen aktiven Plan. Wählen Sie einen unter https://squarecloud.app/pricing aus und versuchen Sie es dann erneut.",
-      "storage_quota_exceeded": "Ihr Blob-Speicher ist voll. Löschen Sie Dateien, die Sie nicht mehr brauchen, oder aktivieren Sie im Dashboard den Mehrverbrauch, um mehr zu speichern."
+      "storage_quota_exceeded": "Ihr Blob-Speicher ist voll. Löschen Sie Dateien, die Sie nicht mehr brauchen, oder aktivieren Sie im Dashboard den Mehrverbrauch, um mehr zu speichern.",
+      "destination_exists": "Unter dem neuen Pfad existiert bereits etwas, und ein Verschieben ersetzt es nie. Wählen Sie einen anderen Pfad oder löschen Sie zuerst, was dort liegt.",
+      "snapshot_too_large": "Die Dateien sind zusammen größer als 10 GB, mehr passt nicht in einen Snapshot. Löschen oder verkleinern Sie die größten und versuchen Sie es erneut.",
+      "two_factor_required": "Dieser Workspace verlangt die Bestätigung in zwei Schritten, und in Ihrem Konto ist sie nicht aktiviert. Aktivieren Sie sie unter https://squarecloud.app/account/security und versuchen Sie es erneut.",
+      "domain_not_verified": "Diese Domain ist neu für Ihr Konto. Weisen Sie zuerst nach, dass sie Ihnen gehört. {{ .Message }}"
     },
     "confirm": {
       "no_tty": "Bestätigung nicht möglich: Dies ist kein interaktives Terminal. Führen Sie den Befehl erneut mit --yes (-y) aus, um zu bestätigen, oder führen Sie ihn in einem Terminal aus.",
@@ -257,7 +261,7 @@
             "short": "Die für Ihre eigene Domain erforderlichen DNS-Einträge anzeigen"
           },
           "domain": {
-            "short": "Die eigene Domain Ihrer Anwendung festlegen"
+            "short": "Die eigene Domain Ihrer Anwendung festlegen oder mit \"@\" entfernen"
           },
           "analytics": {
             "short": "Edge-Analytics Ihrer Anwendung anzeigen"
@@ -483,7 +487,7 @@
       "db_name": "Datenbankname (1-32 Zeichen)",
       "db_memory": "Zugewiesener Arbeitsspeicher in MB",
       "db_type": "Engine: mongo, mysql, redis oder postgres",
-      "db_version": "Engine-Version",
+      "db_version": "Engine-Version, zum Beispiel 18 für PostgreSQL (ist sie nicht verfügbar, wird die neueste erstellt)",
       "db_new_name": "Neuer Datenbankname",
       "db_new_memory": "Neuer zugewiesener Arbeitsspeicher in MB",
       "no_wait": "Nicht auf eine Wiederherstellung warten, die im Hintergrund weiterläuft",
@@ -521,9 +525,6 @@
     }
   },
   "commands": {
-    "whoami": {
-      "none": "Sie sind bei keinem Square-Cloud-Konto angemeldet."
-    },
     "snapshot": {
       "list": {
         "empty": "Keine Snapshots für Ihr Konto gefunden"
@@ -709,7 +710,8 @@
         },
         "domain": {
           "success": "Eigene Domain {{ .Domain }} erfolgreich konfiguriert",
-          "hint": "Führen Sie 'squarecloud app network dns' aus, um die DNS-Einträge zu sehen, die Sie anlegen müssen."
+          "hint": "Führen Sie 'squarecloud app network dns' aus, um die DNS-Einträge zu sehen, die Sie anlegen müssen.",
+          "removed": "Eigene Domain entfernt"
         },
         "analytics": {
           "empty": "Keine Analytics-Daten für den angeforderten Zeitraum",
@@ -894,14 +896,11 @@
         "memory": "Arbeitsspeicher in MB (mindestens {{ .Min }})",
         "subdomain": "Subdomain",
         "start": "Eigener Startbefehl (optional)",
-        "autorestart": "Automatisch neu starten, wenn sie stoppt?",
+        "autorestart": "Nach einem Absturz automatisch neu starten?",
         "ignore": "Auch eine {{ .File }} erstellen?"
       },
       "invalid": {
-        "main": "Wählen Sie eine Datei in diesem Ordner.",
-        "name": "Verwenden Sie 1 bis 32 Zeichen.",
-        "memory": "Verwenden Sie eine ganze Zahl in MB, mindestens {{ .Min }}.",
-        "subdomain": "Verwenden Sie nur Buchstaben, Ziffern und Bindestriche (bis zu 63)."
+        "main": "Wählen Sie eine Datei in diesem Ordner."
       }
     },
     "upgrade": {
@@ -963,7 +962,7 @@
         "storage": "Speicher: {{ .Used }} von {{ .Included }} Ihres Plans belegt",
         "storage_overage": "Speicher: {{ .Used }} von bis zu {{ .Limit }} belegt ({{ .Included }} Ihres Plans plus Mehrverbrauch)",
         "overage_suspended": "Der Mehrverbrauch ist pausiert, weil eine Rechnung dafür offen ist. Uploads enden beim Speicher Ihres Plans, bis sie bezahlt ist.",
-        "downloads": "Downloads heute: {{ .Bytes }}{{ if .LimitBytes }} von {{ .LimitBytes }}{{ end }} · {{ .Count }} von {{ .LimitCount }} · wird um {{ .Resets }} zurückgesetzt"
+        "downloads": "Downloads heute: {{ .Bytes }} von {{ .LimitBytes }} · {{ .Count }} von {{ .LimitCount }} · wird um {{ .Resets }} zurückgesetzt"
       }
     },
     "integration": {
