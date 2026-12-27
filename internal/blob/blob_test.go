@@ -202,6 +202,46 @@ func TestUploadChunked(t *testing.T) {
 	}
 }
 
+// The service can still be storing a part whose answer was lost, and refuses
+// the copy meanwhile: for longer than maxRetries covers, but not forever.
+func TestUploadChunkedBusyPart(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		refuse  int
+		wantErr bool
+	}{{"released in time", 6, false}, {"never released", 1000, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := tempFile(t, "big.bin", ChunkedThreshold+1)
+			var mu sync.Mutex
+			var refused int
+			c := fakeBlob(t, func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.Copy(io.Discard, r.Body)
+				mu.Lock()
+				defer mu.Unlock()
+				switch {
+				case r.Method == http.MethodPost:
+					reply(w, 200, `{"status":"success","response":{"upload":"handle","chunk":{"max_size":33554432,"max_parts":2048}}}`)
+				case r.Method == http.MethodPut && r.URL.Query().Get("part") == "2" && refused < tc.refuse:
+					refused++
+					reply(w, 429, `{"status":"error","code":"TOO_MANY_CONCURRENT_CHUNKS"}`)
+				default:
+					reply(w, 200, `{"status":"success","response":{}}`)
+				}
+			})
+			var waited time.Duration
+			sleep = func(_ context.Context, d time.Duration) error { waited += d; return nil } // fakeBlob restores it
+
+			_, err := c.Upload(context.Background(), path, "big", false, nil)
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Upload = %v after %d refusals, want an error: %v", err, refused, tc.wantErr)
+			}
+			if tc.wantErr && (waited < 2*time.Minute || waited > 128*time.Second) {
+				t.Fatalf("gave up after waiting %v, want about 2 minutes", waited)
+			}
+		})
+	}
+}
+
 // A part that fails for good aborts the upload and never completes it.
 func TestUploadChunkedAborts(t *testing.T) {
 	path := tempFile(t, "big.bin", ChunkedThreshold+1)

@@ -37,6 +37,9 @@ const (
 	partConcurrency = 6
 	maxRetries      = 2
 	codeBusyChunks  = "TOO_MANY_CONCURRENT_CHUNKS"
+	// How long to keep sending a part refused as busy: the service can hold a
+	// part for up to 2 minutes while it stores a copy whose answer was lost.
+	busyPartWait = 2 * time.Minute
 )
 
 // Client calls the Blob API with an API key. Only Key is required.
@@ -350,21 +353,34 @@ var sleep = func(ctx context.Context, d time.Duration) error {
 // call sends one request and decodes the response of the envelope into out
 // (nil to skip). Retried, as in the SDKs: network errors and
 // 5xx on GET and on part PUTs (idempotent per part number), and 429
-// TOO_MANY_CONCURRENT_CHUNKS on part PUTs. Never any other 429: RATE_LIMITED
-// can be a 30-minute block. No Retry-After exists.
+// TOO_MANY_CONCURRENT_CHUNKS on part PUTs, on a budget of its own
+// (busyPartWait). Never any other 429: RATE_LIMITED can be a 30-minute block.
+// No Retry-After exists.
 func (c *Client) call(ctx context.Context, method, path string, query url.Values, b *body, out any) error {
 	idempotent := method == http.MethodGet || (method == http.MethodPut && path == "objects/chunked")
-	for attempt := 0; ; attempt++ {
+	var attempt, busyAttempt int
+	var busyWait time.Duration
+	for {
 		err := c.do(ctx, method, path, query, b, out)
 		var apiErr *squarecloud.APIError
-		if err == nil || !idempotent || attempt >= maxRetries || ctx.Err() != nil || !errors.As(err, &apiErr) {
+		if err == nil || !idempotent || ctx.Err() != nil || !errors.As(err, &apiErr) {
 			return err
 		}
-		if apiErr.Status != 0 && apiErr.Status < 500 && apiErr.Code != codeBusyChunks {
+		busy := apiErr.Code == codeBusyChunks
+		tries, again := &attempt, attempt < maxRetries && (apiErr.Status == 0 || apiErr.Status >= 500)
+		if busy {
+			tries, again = &busyAttempt, busyWait < busyPartWait
+		}
+		if !again {
 			return err
 		}
-		backoff := min(8*time.Second, 500*time.Millisecond<<attempt)
-		if err := sleep(ctx, time.Duration(float64(backoff)*(0.5+rand.Float64()/2))); err != nil {
+		// 8 s from the 5th try on: the shift stays small.
+		backoff := time.Duration(float64(min(8*time.Second, 500*time.Millisecond<<min(*tries, 4))) * (0.5 + rand.Float64()/2))
+		*tries++
+		if busy {
+			busyWait += backoff
+		}
+		if err := sleep(ctx, backoff); err != nil {
 			return err
 		}
 	}
