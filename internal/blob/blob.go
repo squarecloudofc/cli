@@ -355,7 +355,7 @@ var sleep = func(ctx context.Context, d time.Duration) error {
 // 5xx on GET and on part PUTs (idempotent per part number), and 429
 // TOO_MANY_CONCURRENT_CHUNKS on part PUTs, on a budget of its own
 // (busyPartWait). Never any other 429: RATE_LIMITED can be a 30-minute block.
-// No Retry-After exists.
+// Retry-After comes only with RATE_LIMITED, which is not retried.
 func (c *Client) call(ctx context.Context, method, path string, query url.Values, b *body, out any) error {
 	idempotent := method == http.MethodGet || (method == http.MethodPut && path == "objects/chunked")
 	var attempt, busyAttempt int
